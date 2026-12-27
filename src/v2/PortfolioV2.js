@@ -12,16 +12,19 @@ const HeroBeeLoop = "/v2/mascot/bee-coding-loop.webp";
 
 const interestAssets = {
   snowboarding: {
-    src: "/v2/mascot/bee-snowboard.webp",
-    alt: "A matte 3D bee snowboarding down a slope",
+    src: "/v2/mascot/bee-snowboard-carve-loop.webp",
+    still: "/v2/mascot/bee-snowboard-carve-still.webp",
+    alt: "A matte 3D bee in a red check jacket snowboarding through a carved turn",
   },
   games: {
-    src: "/v2/mascot/bee-shinobi.webp",
-    alt: "A matte 3D bee in a rust-orange shinobi robe holding a katana",
+    src: "/v2/mascot/bee-parry-loop.webp",
+    still: "/v2/mascot/bee-parry-still.webp",
+    alt: "A matte 3D bee parrying a swordsman on a bridge at sunset",
   },
   coffee: {
-    src: "/v2/mascot/bee-coffee.webp",
-    alt: "A matte 3D bee pouring coffee",
+    src: "/v2/mascot/bee-latte-loop.webp",
+    still: "/v2/mascot/bee-latte-still.webp",
+    alt: "A matte 3D bee pouring coffee into latte art",
   },
 };
 
@@ -153,6 +156,12 @@ function WordmarkMascot() {
       </picture>
     </span>
   );
+}
+
+// A failed image drops its still, so the avatar fallback in `src` can show.
+function InterestStill({ image }) {
+  if (!image.still || image.src === MascotAvatar) return null;
+  return <source media="(prefers-reduced-motion: reduce)" srcSet={image.still} />;
 }
 
 function HeroMascot() {
@@ -582,29 +591,33 @@ function PortfolioV2({ initialYear = new Date().getFullYear() }) {
 
             <article className={`v2-interest-story v2-interest-story--${selectedInterest}`} aria-live="polite">
               <div className="v2-interest-art">
-                <img
-                  key={`visible-${interestImage.visible.key}-${interestImage.visible.src}`}
-                  className={`v2-interest-art-image v2-interest-art-image--visible${interestImage.incoming && interestImage.phase === "entering" ? " v2-interest-art-image--leaving" : ""}`}
-                  src={interestImage.visible.src}
-                  alt={interestImage.incoming ? "" : interestImage.visible.alt}
-                  aria-hidden={interestImage.incoming ? "true" : undefined}
-                  width="768"
-                  height="768"
-                  loading="lazy"
-                  onError={(event) => handleInterestImageError(event, interestImage.visible.key)}
-                />
-                {interestImage.incoming ? (
+                <picture key={`visible-${interestImage.visible.key}-${interestImage.visible.src}`}>
+                  <InterestStill image={interestImage.visible} />
                   <img
-                    key={`incoming-${interestImage.incoming.key}-${interestImage.incoming.src}`}
-                    className={`v2-interest-art-image v2-interest-art-image--incoming${interestImage.phase === "entering" ? " v2-interest-art-image--ready" : ""}`}
-                    src={interestImage.incoming.src}
-                    alt={interestImage.incoming.alt}
+                    className={`v2-interest-art-image v2-interest-art-image--visible${interestImage.incoming && interestImage.phase === "entering" ? " v2-interest-art-image--leaving" : ""}`}
+                    src={interestImage.visible.src}
+                    alt={interestImage.incoming ? "" : interestImage.visible.alt}
+                    aria-hidden={interestImage.incoming ? "true" : undefined}
                     width="768"
                     height="768"
                     loading="lazy"
-                    onLoad={() => handleInterestImageLoad(interestImage.incoming.key)}
-                    onError={(event) => handleInterestImageError(event, interestImage.incoming.key)}
+                    onError={(event) => handleInterestImageError(event, interestImage.visible.key)}
                   />
+                </picture>
+                {interestImage.incoming ? (
+                  <picture key={`incoming-${interestImage.incoming.key}-${interestImage.incoming.src}`}>
+                    <InterestStill image={interestImage.incoming} />
+                    <img
+                      className={`v2-interest-art-image v2-interest-art-image--incoming${interestImage.phase === "entering" ? " v2-interest-art-image--ready" : ""}`}
+                      src={interestImage.incoming.src}
+                      alt={interestImage.incoming.alt}
+                      width="768"
+                      height="768"
+                      loading="lazy"
+                      onLoad={() => handleInterestImageLoad(interestImage.incoming.key)}
+                      onError={(event) => handleInterestImageError(event, interestImage.incoming.key)}
+                    />
+                  </picture>
                 ) : null}
               </div>
               <div className="v2-interest-copy">

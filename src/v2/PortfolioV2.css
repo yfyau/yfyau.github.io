@@ -740,15 +740,15 @@
   min-height: 20rem;
   overflow: hidden;
   border-right: 2px solid var(--v2-ink);
-  background: var(--v2-mint);
+  background: #fff;
 }
 
 .v2-interest-story--games .v2-interest-art {
-  background: #afc2cf;
+  background: linear-gradient(#242044 50%, #63415a 50%);
 }
 
 .v2-interest-story--coffee .v2-interest-art {
-  background: var(--v2-yellow);
+  background: linear-gradient(#f7e0c8 50%, #ebb77e 50%);
 }
 
 .v2-interest-art::before,
@@ -773,12 +773,17 @@
   height: 2rem;
 }
 
+.v2-interest-art picture {
+  display: contents;
+}
+
+/* Each scene has its own backdrop: fill the panel without cropping the square frame. */
 .v2-interest-art img {
   position: relative;
   z-index: 1;
   grid-area: 1 / 1;
   display: block;
-  width: min(82%, 22rem);
+  width: 100%;
   height: auto;
   aspect-ratio: 1;
   object-fit: contain;
@@ -1336,7 +1341,7 @@
   }
 
   .v2-interest-art img {
-    width: min(85%, 21rem);
+    width: min(100%, 30rem);
   }
 
   .v2-interest-copy {

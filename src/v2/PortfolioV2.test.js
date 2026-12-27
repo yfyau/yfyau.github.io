@@ -148,7 +148,7 @@ it("switches the selected off-duty interest and its matching mascot art", () => 
   ]);
   expect(story.getAttribute("aria-live")).toBe("polite");
   expect(story.textContent).toContain("Find the clean line.");
-  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-snowboard.webp");
+  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-loop.webp");
   expect(getArt().getAttribute("alt")).toContain("snowboarding");
 
   act(() => {
@@ -162,8 +162,8 @@ it("switches the selected off-duty interest and its matching mascot art", () => 
   ]);
   expect(story.textContent).toContain("One more attempt.");
   expect(story.textContent).toContain("Sekiro");
-  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-shinobi.webp");
-  expect(getArt().getAttribute("alt")).toContain("shinobi robe");
+  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-parry-loop.webp");
+  expect(getArt().getAttribute("alt")).toContain("parrying a swordsman");
 
   act(() => {
     buttons[2].dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -175,7 +175,7 @@ it("switches the selected off-duty interest and its matching mascot art", () => 
     "true",
   ]);
   expect(story.textContent).toContain("A small ritual.");
-  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-coffee.webp");
+  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-latte-loop.webp");
   expect(getArt().getAttribute("alt")).toContain("pouring coffee");
 
   cleanup(container);
@@ -202,13 +202,13 @@ it("falls back once and remounts the next selected mascot after a load failure",
     buttons[1].dispatchEvent(new MouseEvent("click", { bubbles: true }));
   });
 
-  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-shinobi.webp");
+  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-parry-loop.webp");
 
   act(() => {
     buttons[0].dispatchEvent(new MouseEvent("click", { bubbles: true }));
   });
 
-  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-snowboard.webp");
+  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-loop.webp");
 
   cleanup(container);
 });
@@ -302,8 +302,8 @@ it("describes an interest fallback as an avatar and restores the selected scene 
 
   const outgoing = container.querySelector('.v2-interest-art img[aria-hidden="true"]');
   expect(outgoing.getAttribute("alt")).toBe("");
-  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-shinobi.webp");
-  expect(getArt().getAttribute("alt")).toBe("A matte 3D bee in a rust-orange shinobi robe holding a katana");
+  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-parry-loop.webp");
+  expect(getArt().getAttribute("alt")).toBe("A matte 3D bee parrying a swordsman on a bridge at sunset");
 
   cleanup(container);
 });
@@ -328,7 +328,7 @@ it("keeps a failed outgoing interest image decorative during a transition", () =
   expect(outgoing.getAttribute("src")).toBe("/v2/mascot/bee-avatar.webp");
   expect(outgoing.getAttribute("aria-hidden")).toBe("true");
   expect(outgoing.getAttribute("alt")).toBe("");
-  expect(incoming.getAttribute("alt")).toBe("A matte 3D bee in a rust-orange shinobi robe holding a katana");
+  expect(incoming.getAttribute("alt")).toBe("A matte 3D bee parrying a swordsman on a bridge at sunset");
 
   cleanup(container);
 });
@@ -346,8 +346,8 @@ it("crossfades from the loaded outgoing art while keeping one accessible active 
   const incoming = container.querySelector('.v2-interest-art img:not([aria-hidden="true"])');
   expect(outgoing).not.toBeNull();
   expect(outgoing.getAttribute("alt")).toBe("");
-  expect(incoming.getAttribute("src")).toBe("/v2/mascot/bee-shinobi.webp");
-  expect(incoming.getAttribute("alt")).toContain("shinobi robe");
+  expect(incoming.getAttribute("src")).toBe("/v2/mascot/bee-parry-loop.webp");
+  expect(incoming.getAttribute("alt")).toContain("parrying a swordsman");
   expect(incoming.className).toContain("v2-interest-art-image--incoming");
 
   act(() => {
@@ -361,7 +361,7 @@ it("crossfades from the loaded outgoing art while keeping one accessible active 
   });
 
   expect(container.querySelectorAll(".v2-interest-art img")).toHaveLength(1);
-  expect(container.querySelector('.v2-interest-art img:not([aria-hidden="true"])').getAttribute("src")).toBe("/v2/mascot/bee-shinobi.webp");
+  expect(container.querySelector('.v2-interest-art img:not([aria-hidden="true"])').getAttribute("src")).toBe("/v2/mascot/bee-parry-loop.webp");
 
   cleanup(container);
   vi.useRealTimers();
@@ -380,9 +380,9 @@ it("lets the latest rapid interest selection win", () => {
   expect(buttons[1].getAttribute("aria-pressed")).toBe("false");
   expect(buttons[2].getAttribute("aria-pressed")).toBe("true");
   expect(container.querySelector(".v2-interest-story").textContent).toContain("A small ritual.");
-  expect(container.querySelector('.v2-interest-art img:not([aria-hidden="true"])').getAttribute("src")).toBe("/v2/mascot/bee-coffee.webp");
+  expect(container.querySelector('.v2-interest-art img:not([aria-hidden="true"])').getAttribute("src")).toBe("/v2/mascot/bee-latte-loop.webp");
   expect(container.querySelectorAll(".v2-interest-art img")).toHaveLength(2);
-  expect(container.querySelector('.v2-interest-art img[aria-hidden="true"]').getAttribute("src")).toBe("/v2/mascot/bee-snowboard.webp");
+  expect(container.querySelector('.v2-interest-art img[aria-hidden="true"]').getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-loop.webp");
 
   cleanup(container);
 });
@@ -405,8 +405,8 @@ it("updates immediately without a lingering outgoing image when reduced motion i
 
   const active = container.querySelector('.v2-interest-art img:not([aria-hidden="true"])');
   expect(container.querySelectorAll(".v2-interest-art img")).toHaveLength(1);
-  expect(active.getAttribute("src")).toBe("/v2/mascot/bee-shinobi.webp");
-  expect(active.getAttribute("alt")).toContain("shinobi robe");
+  expect(active.getAttribute("src")).toBe("/v2/mascot/bee-parry-loop.webp");
+  expect(active.getAttribute("alt")).toContain("parrying a swordsman");
 
   cleanup(container);
   window.matchMedia = previousMatchMedia;
@@ -485,4 +485,21 @@ it.each([800, 1200])("marks Contact at page bottom and restores Service above it
     if (oldScrollHeight) Object.defineProperty(document.documentElement, "scrollHeight", oldScrollHeight);
     else delete document.documentElement.scrollHeight;
   }
+});
+
+it("offers a still for reduced motion and lets a failed loop fall back to the avatar", () => {
+  const container = renderV2();
+  const art = () => container.querySelector(".v2-interest-art img");
+  const source = () => container.querySelector(".v2-interest-art source");
+
+  expect(source().getAttribute("media")).toBe("(prefers-reduced-motion: reduce)");
+  expect(source().getAttribute("srcset")).toBe("/v2/mascot/bee-snowboard-carve-still.webp");
+
+  act(() => {
+    art().dispatchEvent(new Event("error"));
+  });
+
+  expect(source()).toBeNull();
+  expect(art().getAttribute("src")).toBe("/v2/mascot/bee-avatar.webp");
+  cleanup(container);
 });
