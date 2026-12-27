@@ -33,10 +33,10 @@ it.each(["/", "/#consulting", "/#contact"])("hydrates the same initial homepage 
     expect(container.querySelector("h1")).toBe(heading);
     expect(container.querySelectorAll("main")).toHaveLength(1);
     expect(container.textContent).toContain(new Date().getFullYear() + " Jason Yau");
-    const coffee = container.querySelectorAll(".v2-interest-tab")[2];
-    act(() => { coffee.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
-    expect(coffee.getAttribute("aria-pressed")).toBe("true");
-    expect(container.querySelector(".v2-interest-copy").textContent).toContain("A small ritual.");
+    const snowboard = container.querySelectorAll(".v2-interest-tab")[1];
+    act(() => { snowboard.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+    expect(snowboard.getAttribute("aria-pressed")).toBe("true");
+    expect(container.querySelector(".v2-interest-copy").textContent).toContain("Find the clean line.");
     expect(errors).not.toHaveBeenCalled();
     expect(warnings).not.toHaveBeenCalled();
   } finally {

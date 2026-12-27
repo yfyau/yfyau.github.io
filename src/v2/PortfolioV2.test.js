@@ -140,16 +140,16 @@ it("switches the selected off-duty interest and its matching mascot art", () => 
   const story = container.querySelector(".v2-interest-story");
   const getArt = () => container.querySelector('.v2-interest-art img:not([aria-hidden="true"])');
 
-  expect(buttons).toHaveLength(3);
+  expect(buttons.map((button) => button.textContent)).toEqual(["Coffee", "Snowboard", "Boss fights"]);
   expect(buttons.map((button) => button.getAttribute("aria-pressed"))).toEqual([
     "true",
     "false",
     "false",
   ]);
   expect(story.getAttribute("aria-live")).toBe("polite");
-  expect(story.textContent).toContain("Find the clean line.");
-  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-loop.webp");
-  expect(getArt().getAttribute("alt")).toContain("snowboarding");
+  expect(story.textContent).toContain("A small ritual.");
+  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-latte-loop.webp");
+  expect(getArt().getAttribute("alt")).toContain("pouring coffee");
 
   act(() => {
     buttons[1].dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -160,10 +160,10 @@ it("switches the selected off-duty interest and its matching mascot art", () => 
     "true",
     "false",
   ]);
-  expect(story.textContent).toContain("One more attempt.");
-  expect(story.textContent).toContain("Sekiro");
-  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-parry-loop.webp");
-  expect(getArt().getAttribute("alt")).toContain("parrying a swordsman");
+  expect(story.textContent).toContain("Find the clean line.");
+  expect(story.textContent).toContain("cold air");
+  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-loop.webp");
+  expect(getArt().getAttribute("alt")).toContain("snowboarding");
 
   act(() => {
     buttons[2].dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -174,9 +174,10 @@ it("switches the selected off-duty interest and its matching mascot art", () => 
     "false",
     "true",
   ]);
-  expect(story.textContent).toContain("A small ritual.");
-  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-latte-loop.webp");
-  expect(getArt().getAttribute("alt")).toContain("pouring coffee");
+  expect(story.textContent).toContain("One more attempt.");
+  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-parry-loop.webp");
+  expect(getArt().getAttribute("alt")).toContain("parrying a swordsman");
+  expect(story.textContent).toContain("Sekiro");
 
   cleanup(container);
 });
@@ -202,13 +203,13 @@ it("falls back once and remounts the next selected mascot after a load failure",
     buttons[1].dispatchEvent(new MouseEvent("click", { bubbles: true }));
   });
 
-  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-parry-loop.webp");
+  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-loop.webp");
 
   act(() => {
     buttons[0].dispatchEvent(new MouseEvent("click", { bubbles: true }));
   });
 
-  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-loop.webp");
+  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-latte-loop.webp");
 
   cleanup(container);
 });
@@ -302,8 +303,8 @@ it("describes an interest fallback as an avatar and restores the selected scene 
 
   const outgoing = container.querySelector('.v2-interest-art img[aria-hidden="true"]');
   expect(outgoing.getAttribute("alt")).toBe("");
-  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-parry-loop.webp");
-  expect(getArt().getAttribute("alt")).toBe("A matte 3D bee parrying a swordsman on a bridge at sunset");
+  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-loop.webp");
+  expect(getArt().getAttribute("alt")).toBe("A matte 3D bee in a red check jacket snowboarding through a carved turn");
 
   cleanup(container);
 });
@@ -328,7 +329,7 @@ it("keeps a failed outgoing interest image decorative during a transition", () =
   expect(outgoing.getAttribute("src")).toBe("/v2/mascot/bee-avatar.webp");
   expect(outgoing.getAttribute("aria-hidden")).toBe("true");
   expect(outgoing.getAttribute("alt")).toBe("");
-  expect(incoming.getAttribute("alt")).toBe("A matte 3D bee parrying a swordsman on a bridge at sunset");
+  expect(incoming.getAttribute("alt")).toBe("A matte 3D bee in a red check jacket snowboarding through a carved turn");
 
   cleanup(container);
 });
@@ -346,8 +347,8 @@ it("crossfades from the loaded outgoing art while keeping one accessible active 
   const incoming = container.querySelector('.v2-interest-art img:not([aria-hidden="true"])');
   expect(outgoing).not.toBeNull();
   expect(outgoing.getAttribute("alt")).toBe("");
-  expect(incoming.getAttribute("src")).toBe("/v2/mascot/bee-parry-loop.webp");
-  expect(incoming.getAttribute("alt")).toContain("parrying a swordsman");
+  expect(incoming.getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-loop.webp");
+  expect(incoming.getAttribute("alt")).toContain("snowboarding");
   expect(incoming.className).toContain("v2-interest-art-image--incoming");
 
   act(() => {
@@ -361,7 +362,7 @@ it("crossfades from the loaded outgoing art while keeping one accessible active 
   });
 
   expect(container.querySelectorAll(".v2-interest-art img")).toHaveLength(1);
-  expect(container.querySelector('.v2-interest-art img:not([aria-hidden="true"])').getAttribute("src")).toBe("/v2/mascot/bee-parry-loop.webp");
+  expect(container.querySelector('.v2-interest-art img:not([aria-hidden="true"])').getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-loop.webp");
 
   cleanup(container);
   vi.useRealTimers();
@@ -379,10 +380,10 @@ it("lets the latest rapid interest selection win", () => {
   expect(buttons[0].getAttribute("aria-pressed")).toBe("false");
   expect(buttons[1].getAttribute("aria-pressed")).toBe("false");
   expect(buttons[2].getAttribute("aria-pressed")).toBe("true");
-  expect(container.querySelector(".v2-interest-story").textContent).toContain("A small ritual.");
-  expect(container.querySelector('.v2-interest-art img:not([aria-hidden="true"])').getAttribute("src")).toBe("/v2/mascot/bee-latte-loop.webp");
+  expect(container.querySelector(".v2-interest-story").textContent).toContain("One more attempt.");
+  expect(container.querySelector('.v2-interest-art img:not([aria-hidden="true"])').getAttribute("src")).toBe("/v2/mascot/bee-parry-loop.webp");
   expect(container.querySelectorAll(".v2-interest-art img")).toHaveLength(2);
-  expect(container.querySelector('.v2-interest-art img[aria-hidden="true"]').getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-loop.webp");
+  expect(container.querySelector('.v2-interest-art img[aria-hidden="true"]').getAttribute("src")).toBe("/v2/mascot/bee-latte-loop.webp");
 
   cleanup(container);
 });
@@ -405,8 +406,8 @@ it("updates immediately without a lingering outgoing image when reduced motion i
 
   const active = container.querySelector('.v2-interest-art img:not([aria-hidden="true"])');
   expect(container.querySelectorAll(".v2-interest-art img")).toHaveLength(1);
-  expect(active.getAttribute("src")).toBe("/v2/mascot/bee-parry-loop.webp");
-  expect(active.getAttribute("alt")).toContain("parrying a swordsman");
+  expect(active.getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-loop.webp");
+  expect(active.getAttribute("alt")).toContain("snowboarding");
 
   cleanup(container);
   window.matchMedia = previousMatchMedia;
@@ -493,7 +494,7 @@ it("offers a still for reduced motion and lets a failed loop fall back to the av
   const source = () => container.querySelector(".v2-interest-art source");
 
   expect(source().getAttribute("media")).toBe("(prefers-reduced-motion: reduce)");
-  expect(source().getAttribute("srcset")).toBe("/v2/mascot/bee-snowboard-carve-still.webp");
+  expect(source().getAttribute("srcset")).toBe("/v2/mascot/bee-latte-still.webp");
 
   act(() => {
     art().dispatchEvent(new Event("error"));

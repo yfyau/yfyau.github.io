@@ -97,6 +97,11 @@ const experience = [
 ];
 
 const interests = {
+  coffee: {
+    label: "Coffee",
+    heading: "A small ritual.",
+    copy: "Coffee is one of my favourite small rituals.",
+  },
   snowboarding: {
     label: "Snowboard",
     heading: "Find the clean line.",
@@ -106,11 +111,6 @@ const interests = {
     label: "Boss fights",
     heading: "One more attempt.",
     copy: "Sekiro is my signature pick. Learning a hard boss is half the fun.",
-  },
-  coffee: {
-    label: "Coffee",
-    heading: "A small ritual.",
-    copy: "Coffee is one of my favourite small rituals.",
   },
 };
 
@@ -271,9 +271,9 @@ function PortfolioV2({ initialYear = new Date().getFullYear() }) {
   useEffect(() => {
     setDisplayYear(new Date().getFullYear());
   }, []);
-  const [selectedInterest, setSelectedInterest] = useState("snowboarding");
+  const [selectedInterest, setSelectedInterest] = useState("coffee");
   const [interestImage, setInterestImage] = useState(() => ({
-    visible: createInterestImage("snowboarding"),
+    visible: createInterestImage("coffee"),
     incoming: null,
     phase: "idle",
   }));
