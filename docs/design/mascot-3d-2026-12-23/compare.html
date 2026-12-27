@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jason Bee · Coding portrait</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0 auto; padding:clamp(14px,3vw,40px); max-width:1190px; font:16px/1.45 system-ui,sans-serif; color:#2a2725; background:#f5f2eb }
+header,nav { display:flex; flex-wrap:wrap; align-items:center; gap:12px 20px }
+header { justify-content:space-between; margin-bottom:28px }
+h1 { margin:0; font-size:clamp(22px,3.2vw,38px); letter-spacing:-.045em; font-weight:640 }
+h2 { font-size:1rem; margin:0 0 10px; font-weight:600 }
+a { color:inherit; text-underline-offset:4px }
+label { cursor:pointer }
+input { accent-color:#332b1b }
+section { max-width:calc(1088px + clamp(6px,1.5vw,20px)); margin-inline:auto; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(6px,1.5vw,20px); margin-bottom:32px }
+figure { margin:0 }
+img { display:block; width:100%; height:auto; aspect-ratio:1; background:white; border-radius:10px }
+body:has(#dark:checked) img { background:#1b2432 }
+.previous, body:has(#v1:checked) .current { display:none }
+body:has(#v1:checked) .previous { display:block }
+figcaption { padding:8px 1px; font-size:clamp(12px,1.4vw,15px) }
+</style>
+<header>
+<h1>Jason Bee · Coding portrait</h1>
+<nav><a href="#motion">Motion</a><a href="#still">Still</a><a href="turntable.png">Four views</a>
+<a href="../mascot-3d-2026-09-18/jason-bee-approved-baseline.png">September study</a>
+<label><input id="v1" type="checkbox"> Show v1 on left</label>
+<label><input id="dark" type="checkbox"> Dark backdrop</label></nav>
+</header>
+<main>
+<h2 id="motion">Typing loop</h2>
+<section>
+<figure class="current"><img alt="Current bee typing" src="../../../public/v2/mascot/bee-coding-loop.webp"><figcaption>Current · WebP</figcaption></figure>
+<figure class="previous"><img alt="First Blender typing pilot" src="typing-v1.webp"><figcaption>Blender v1 · WebP</figcaption></figure>
+<figure><img alt="Blender bee typing and blinking" src="typing.webp"><figcaption>Blender v2 · WebP</figcaption></figure>
+</section>
+<h2 id="still">Still portrait</h2>
+<section>
+<figure class="current"><img alt="Current coding portrait" src="../../../public/v2/mascot/bee-coding-still.webp"><figcaption>Current · WebP</figcaption></figure>
+<figure class="previous"><img alt="First Blender still" src="still-v1.png"><figcaption>Blender v1 · PNG</figcaption></figure>
+<figure><img alt="Blender coding portrait at rest" src="still.png"><figcaption>Blender v2 · PNG</figcaption></figure>
+</section>
+</main>
+</html>
