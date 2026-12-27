@@ -480,7 +480,14 @@ function PortfolioV2({ initialYear = new Date().getFullYear() }) {
 
       </header>
 
-      <main id="v2-main-content" ref={mainRef} tabIndex="-1">
+      <main id="v2-main-content" ref={mainRef} tabIndex="-1" onFocus={({ target }) => {
+        if (target.matches(":is(a, button, summary):focus-visible") && target.scrollIntoView) {
+          // "nearest" can leave a partially visible control behind the sticky header.
+          const clearance = parseFloat(window.getComputedStyle(target).scrollMarginTop);
+          const block = target.getBoundingClientRect().top < clearance ? "start" : "nearest";
+          target.scrollIntoView({ block, behavior: "instant" });
+        }
+      }}>
         <BeeFlightProvider><section className="v2-hero" id="top" aria-labelledby="v2-hero-title">
           <div className="v2-hero-copy">
             <p className="v2-eyebrow">A CURIOUS MIND. A STUBBORN STREAK.</p>

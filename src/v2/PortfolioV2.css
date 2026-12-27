@@ -37,7 +37,8 @@
   color: inherit;
 }
 
-.v2-site section {
+.v2-site section,
+.v2-site main :is(a, button, summary) {
   scroll-margin-top: var(--v2-header-offset, 8rem);
 }
 
@@ -49,8 +50,9 @@
 .v2-site button:focus-visible,
 .v2-site summary:focus-visible,
 .v2-site main:focus-visible {
-  outline: 3px solid var(--v2-coral);
-  outline-offset: 4px;
+  outline: 3px solid var(--v2-paper);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--v2-ink);
 }
 
 .v2-skip-link {
@@ -160,6 +162,8 @@
 
 .v2-hero {
   position: relative;
+  /* Contain the previous flight transform until the resize frame runs. */
+  overflow-x: clip;
   display: grid;
   grid-template-columns: minmax(0, 0.92fr) minmax(24rem, 1.08fr);
   align-items: center;
@@ -866,6 +870,10 @@
   background: var(--v2-coral);
 }
 
+.v2-service-intro > p:last-child {
+  color: var(--v2-ink);
+}
+
 .v2-service::after {
   display: none;
   position: absolute;
@@ -1017,7 +1025,7 @@
 .v2-debug-note p:not(.v2-debug-note-mark) {
   max-width: 39rem;
   margin: 0.8rem 0 0;
-  color: var(--v2-ink-soft);
+  color: var(--v2-ink);
   font-size: 0.9rem;
   line-height: 1.5;
 }

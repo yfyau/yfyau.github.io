@@ -75,6 +75,18 @@ export default function FlyingBee() {
     const build=(preserve=false)=>{
       const previous=s.route,pose=s.pose,oldTime=s.time;
       const measured=measureFlight(slot),route=buildFlightPath(measured.layout,measured.measurements);s.conflicts=route.conflicts;
+      // A preserved point outside the new hero cannot start a safe bridge.
+      // Dock directly instead of flying across an unchecked corridor.
+      if(preserve&&previous&&previous.ok&&pose){
+        const m=measured.measurements,x=previous.measurements.world.left+pose.x-m.world.left;
+        const radius=route.ok?route.r:Math.hypot(m.bee.width,m.bee.height)/2;
+        if(x<radius||x>m.hero.width-radius){
+          s.route=route;
+          if(route.ok)park();
+          else{positionRef.current.style.transform='none';pause();}
+          return;
+        }
+      }
       if(!route.ok){if(!previous||!previous.ok)s.route=route;
         if(previous&&previous.ok&&pose){const from={x:previous.measurements.world.left+pose.x-measured.measurements.world.left,y:previous.measurements.world.top+pose.y-measured.measurements.world.top};positionRef.current.style.transform=`translate(${from.x-measured.measurements.P.x}px, ${from.y-measured.measurements.P.y}px)`;}pause();return;}s.route=route;
       if(preserve&&previous&&previous.ok&&pose&&oldTime>0&&oldTime<previous.duration){

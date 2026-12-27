@@ -89,6 +89,16 @@ it('recovers automatically when an initially invalid layout becomes usable',()=>
     f.step(9500);expect(f.bee().dataset.flightStatus).toBe('parked');expect(f.position()).toBe('translate(0px, 0px)');
   }finally{f.cleanup();}
 });
+it('docks instead of preserving an offscreen flight point after reflow',()=>{
+  const f=setup();
+  try{
+    f.step(1200);
+    f.model.world.x=-400;
+    f.rebuild('resize');f.step(20);
+    expect(f.button().getAttribute('aria-label')).toBe('Replay bee animation');
+    expect(f.position()).toBe('translate(0px, 0px)');
+  }finally{f.cleanup();}
+});
 it('preserves the screen point and blocks resume when resize removes a safe corridor',()=>{
   const f=setup();try{
     f.step(4000);const before=f.position().match(/-?[\d.]+/g).map(Number),screen={x:f.model.P.x+before[0],y:f.model.P.y+before[1]};

@@ -65,6 +65,20 @@ it("uses the original wordmark avatar if the motion-only greeting fails to load"
   cleanup(container);
 });
 
+it("aligns a partly obscured keyboard target below the measured header", () => {
+  const container = renderV2();
+  try {
+    const summary = container.querySelector("summary");
+    summary.style.scrollMarginTop = "138px";
+    summary.getBoundingClientRect = () => ({ top: 55, bottom: 135 });
+    summary.scrollIntoView = vi.fn();
+    act(() => { summary.focus(); });
+    expect(summary.scrollIntoView).toHaveBeenCalledWith({ block: "start", behavior: "instant" });
+  } finally {
+    cleanup(container);
+  }
+});
+
 it("moves focus to the main content when the skip link is activated", () => {
   const container = renderV2();
   const skipLink = container.querySelector(".v2-skip-link");
