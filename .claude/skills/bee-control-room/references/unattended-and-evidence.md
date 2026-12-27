@@ -1,0 +1,29 @@
+# Unattended work, diagnostics and evidence
+
+## Plan for periods without user input
+
+When the user wants overnight or otherwise unattended progress, plan an executable path through likely blockers before requesting the combined approval. Expose known missing contracts and decisions that could stop every lane; give a concrete recommendation, alternatives and acceptance scope while the user is available. A retry allowance alone does not establish a runnable backlog. If unresolved decisions could exhaust useful authorized work early, disclose that limit rather than promise continuous development.
+
+Apply the approval routing above to each likely blocker. For each HOLD, identify the exact blocked action and unmet requirement, distinguish human/project requirements from the coordinator's own assumptions, and determine whether an independent authorized unit can continue. Correct an unnecessarily broad coordination HOLD without weakening a real safety or authority boundary.
+
+Prepare only useful continuation branches: a bounded diagnostic that can inform the next correction, or an independent delivery unit with actual inputs, ownership and acceptance. Before an expensive attempt, check whether its existing failure evidence can support the next decision; address a demonstrated visibility gap proportionately within authority. Diagnostic instrumentation is not a performance repair, and a successful component check does not establish whole-operation success. Never spend conditional attempts merely to fill an allowance, invent a new harness, or replay an unsafe operation.
+
+Describe parallel capacity honestly. Distinguish active implementation, review, planning and blocked lanes; a maximum worker count is not a promise of simultaneous productive work. Establish independently executable assignments before claiming parallel acceleration, and use completion callbacks to integrate and continue them. If all useful lanes truly require a new decision, record the blocker and the period without observed implementation; unchanged heartbeat checks do not count as delivery. Honor the user's notification preference without describing an approval-blocked task as healthy ongoing development.
+
+### Example: overnight qualification and runtime integration
+
+In the 2026-11-01 Bee-trader overnight window, the user approved up to five conditional qualification attempts and wanted parallel development. One attempt failed whole-case timing. The team completed a diagnostic source repair and a host proposal, but the last proposal commit was at 03:49 Toronto; no further implementation was evidenced before the 10:30 cutoff, about 6h41m later. This interval is not a measurement of every agent's activity. Storage lacked an evidenced corrective path, and host contracts were deferred until morning; repeated polling advanced neither lane.
+
+The improvement is to resolve the known host-direction decision before the unattended window where possible, establish a useful independent implementation unit, and give the storage owner an authorized diagnostic-to-correction path with credible failure evidence. If that cannot be arranged, state the likely stopping point before the user leaves. Preserve conditional retry, cleanup and operation-clock requirements. Report actual delivered capability, failed attempts and blocked elapsed time separately from plans, tests and commits. The five-attempt limit, three-worker preference and specific clocks belong to that task, not universal defaults for this skill.
+
+### Bounded diagnostic execution
+
+When the missing cause can only be established through execution, distinguish a diagnostic attempt from a corrective qualification retry. If it is not already authorized, propose a bounded diagnostic allowance in the combined plan: the question and useful evidence, exact permitted target/actions/effects, sufficient prior return and cleanup/ownership evidence, finite attempts and applicable deadlines, and explicit stop conditions. Keep the operational scope and safety limits intact. Do not require a proven root cause before proposing the observation needed to discover it, but do not reinterpret a correction-only retry grant as permission for diagnostic runs. Approval to update this skill grants no additional execution allowance to an existing task.
+
+## Ground the contract and prove a real path
+
+Before adding a consumer or checker, trace the actual producer and consumer and their authoritative interfaces. Inspect a representative real artifact to establish its schema, path base, identity, and hash meanings. Account for representation or generation differences and reuse reviewed evidence when its contract still applies. State and justify any new acceptance premise before making it a gate; do not silently inflate acceptance.
+
+Start with one actual caller path and its important negative cases at the layer that owns the behavior. Preserve identity, timing, and opaque boundaries. Expand coverage after this slice works. A fake proves only its simulated seam; name untested parser, operating-system, or process behavior as an explicit qualification gap, including physical qualification when applicable.
+
+Treat evidence readers, writers, and checks as software. Exercise lifecycle behavior at real visibility and asynchronous boundaries; verify publication, readback, and exact evidence scope. Prefer maintained project primitives. When a comparison depends on pre-change content, retain that content at the required granularity before the change; hash-only metadata cannot recover missing content. Do not treat hashes computed from current outputs as independent expected evidence, weaken assertions, or build a large new harness for a narrow gap. Preserve immutable failure evidence and provenance without turning each hash into a coordination ceremony.

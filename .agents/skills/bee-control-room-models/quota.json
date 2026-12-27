@@ -1,0 +1,24 @@
+{
+  "common": [
+    "This is the owner's assignment until {until}. Check the clock (`date`) first; after that time ignore this whole section.",
+    "It replaces the model choice in bee-control-room-models only. Project safety rules, STOP conditions, approvals, ceilings and review requirements still apply.",
+    "You cannot switch your own model. When the work below belongs to another model, delegate it and keep coordinating.",
+    "To end it early: `{off}`"
+  ],
+  "providers": {
+    "codex": [
+      "Work the model table gives to Opus or Sonnet goes to Astra (`gpt-6.3-astra`): Large at High, Medium and Small at Medium. Fable and Haiku rows are unchanged. The `Planning, architecture` row keeps the table's model and effort.",
+      "Astra's work is reviewed by a fresh Opus session, not by Codex.",
+      "In a project with `.bee-house/task.py`, do not run `task.py review` for Astra's work, because it runs Codex. Record the Opus review with `task.py review --by \"<model and effort>\" --findings-file <path>`.",
+      "If you are a Codex main session, the Claude Code hooks do not run: keep to the ceilings in `.bee-house/task.md` yourself. `task.py end` will report that it saw no hook events."
+    ],
+    "claude": [
+      "Work the model table gives to Astra or Neon goes to Opus: Large and Medium at High, Small at Medium. Work it gives to Hydrogen goes to Sonnet at High. The 3D row stays with Astra.",
+      "Review follows the skill: a different model from the author where credit and limits allow."
+    ],
+    "antigravity": [
+      "Work the model table gives to Opus or Sonnet goes to Neon (`gemini-4-neon`): Large at High, Medium at Medium. Small Opus or Sonnet work goes to Hydrogen (`gemini-4-hydrogen`) at High. Fable and Haiku rows are unchanged. The `Planning, architecture` row keeps the table's model and effort.",
+      "That work is reviewed by a fresh Opus session. In a project with `.bee-house/task.py`, record it with `task.py review --by \"<model and effort>\" --findings-file <path>`."
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+interface:
+  display_name: "Bee Control Room"
+  short_description: "Coordinate substantial work while keeping the root available"
+  default_prompt: "Use $bee-control-room to coordinate this multi-step project work."
+
+policy:
+  allow_implicit_invocation: true

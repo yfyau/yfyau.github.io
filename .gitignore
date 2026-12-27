@@ -21,3 +21,9 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# bee-house (local only)
+.local/
+.claude/settings.local.json
+.codex/hooks.json
+__pycache__/
