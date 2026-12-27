@@ -25,7 +25,7 @@
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--paper); color: var(--ink); }
 a { color: inherit; }
-a:focus-visible { outline: 3px solid var(--coral); outline-offset: 4px; }
+a:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; box-shadow: 0 0 0 6px var(--ink); }
 ::selection { background: var(--yellow); color: var(--ink); }
 
 .skip-link {
@@ -125,6 +125,10 @@ h1 { max-width: 13ch; margin: 0; font-size: clamp(3.4rem, 8vw, 8rem); font-weigh
 .related a { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; font-weight: 700; text-underline-offset: 0.25rem; }
 .site-footer { display: flex; justify-content: space-between; gap: 1rem; padding: 1.25rem clamp(1.25rem, 7vw, 8rem); border-top: 2px solid var(--ink); color: var(--soft); font-size: 0.75rem; }
 .service-icon { display: inline-block; width: 1em; height: 1em; flex-shrink: 0; vertical-align: -0.125em; }
+
+/* Fit Transformation in the space left by the note and any scrollbar. */
+.service-hero--ai > div { container-type: inline-size; }
+.service-hero--ai h1 { font-size: min(clamp(3.4rem, 8vw, 8rem), 15cqi); }
 
 @media (max-width: 52rem) {
   .service-hero { grid-template-columns: minmax(0, 1fr); min-height: 0; }
