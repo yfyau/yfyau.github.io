@@ -22,7 +22,7 @@ def square_parry(frame):
 # name: (source, transform, frame used for the reduced-motion still)
 LOOPS = {
     "snowboard-carve": ("snowboard/carve/final4/carve.webp", None, 0),
-    "parry": ("gaming/swordsman-v9-final/hd/loop-hd-fast2.webp", square_parry, 42),
+    "parry": ("gaming/swordsman-v10-hat/hd/loop-hd.webp", square_parry, 42),
     "latte": ("barista/pour.webp", None, -1),
 }
 
