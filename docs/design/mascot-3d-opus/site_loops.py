@@ -9,7 +9,7 @@ QUALITY = {"parry": 68}
 
 def square_parry(frame):
     # Keep both fighters' full width; extend the flat sky and floor rows to make a square.
-    frame = frame.crop((30, 0, 1210, frame.height))
+    frame = frame.crop((30, 0, frame.width, frame.height))  # the blade reaches the right edge
     w, h = frame.size
     top = int((w - h) * 0.7)
     out = Image.new("RGB", (w, w))
@@ -22,7 +22,7 @@ def square_parry(frame):
 # name: (source, transform, frame used for the reduced-motion still)
 LOOPS = {
     "snowboard-carve": ("snowboard/carve/final4/carve.webp", None, 0),
-    "parry": ("gaming/loop-seven-v9/hd/loop-hd.webp", square_parry, 42),
+    "parry": ("gaming/swordsman-v9-final/hd/loop-hd-fast2.webp", square_parry, 42),
     "latte": ("barista/pour.webp", None, -1),
 }
 
