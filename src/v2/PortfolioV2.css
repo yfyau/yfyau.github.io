@@ -666,14 +666,15 @@
 
 .v2-interest-layout {
   display: grid;
-  grid-template-columns: minmax(13rem, 0.5fr) minmax(0, 1.5fr);
-  gap: clamp(2rem, 6vw, 7rem);
-  align-items: start;
-  margin-top: 4rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  max-width: 50rem;
+  margin: 4rem auto 0;
 }
 
 .v2-interest-tabs {
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.7rem;
 }
 
@@ -698,7 +699,7 @@
 .v2-interest-tab:hover,
 .v2-interest-tab[aria-pressed="true"] {
   background: var(--v2-paper);
-  transform: translateX(0.35rem);
+  transform: translateY(-0.2rem);
 }
 
 .v2-interest-tab--games[aria-pressed="true"] {
@@ -716,8 +717,7 @@
 
 .v2-interest-story {
   display: grid;
-  grid-template-columns: minmax(13rem, 0.95fr) minmax(0, 1.05fr);
-  min-height: 24rem;
+  grid-template-columns: minmax(0, 1fr);
   border: 2px solid var(--v2-ink);
   border-radius: 1rem;
   background: var(--v2-paper);
@@ -737,9 +737,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 20rem;
   overflow: hidden;
-  border-right: 2px solid var(--v2-ink);
+  border-bottom: 2px solid var(--v2-ink);
   background: #fff;
 }
 
@@ -777,7 +776,7 @@
   display: contents;
 }
 
-/* Each scene has its own backdrop: fill the panel without cropping the square frame. */
+/* Every scene is rendered at this shape, so it fills the card without bars or cropping. */
 .v2-interest-art img {
   position: relative;
   z-index: 1;
@@ -785,7 +784,7 @@
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 1;
+  aspect-ratio: 4 / 3;
   object-fit: contain;
   filter: none;
   transition: opacity 300ms ease, transform 300ms ease;
@@ -839,14 +838,16 @@
 }
 
 .v2-interest-copy {
-  align-self: center;
-  padding: clamp(1.5rem, 4vw, 3.5rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 2rem;
+  padding: 1.25rem 1.75rem;
 }
 
 .v2-interest-copy h3 {
-  max-width: 13ch;
-  margin: 0 0 1rem;
-  font-size: clamp(2rem, 4vw, 4rem);
+  margin: 0;
+  font-size: clamp(1.7rem, 3vw, 2.2rem);
   font-weight: 800;
   letter-spacing: -0.035em;
   line-height: 1.08;
@@ -1165,9 +1166,15 @@
 }
 
 @media (max-width: 46rem) {
+  /* Once scrolled, the name row slides away and only the section links stay. */
   .v2-header {
+    top: -3.6rem;
     gap: 0.5rem 0.8rem;
     padding: 0.6rem 1rem;
+  }
+
+  .v2-header:has(:focus-visible) {
+    top: 0;
   }
 
   .v2-nav {
@@ -1332,24 +1339,6 @@
 
   .v2-interest-story {
     min-height: 0;
-  }
-
-  .v2-interest-art {
-    min-height: 15rem;
-    border-right: 0;
-    border-bottom: 2px solid var(--v2-ink);
-  }
-
-  .v2-interest-art img {
-    width: min(100%, 30rem);
-  }
-
-  .v2-interest-copy {
-    padding: 1.7rem;
-  }
-
-  .v2-interest-copy h3 {
-    font-size: 3rem;
   }
 
   .v2-service-grid {

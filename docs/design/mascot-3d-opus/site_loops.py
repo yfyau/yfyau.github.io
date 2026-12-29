@@ -3,27 +3,32 @@ from PIL import Image, ImageSequence
 
 SRC = "docs/design/mascot-3d-opus/"
 OUT = "public/v2/mascot/"
-SIZE = 768
+W, H = 924, 693  # 4:3, the shape of the interest card
 QUALITY = {"parry": 68}
 
 
-def square_parry(frame):
-    # Keep both fighters' full width; extend the flat sky and floor rows to make a square.
-    frame = frame.crop((30, 0, frame.width, frame.height))  # the blade reaches the right edge
-    w, h = frame.size
-    top = int((w - h) * 0.7)
-    out = Image.new("RGB", (w, w))
-    out.paste(frame.crop((0, 0, w, 1)).resize((w, top)), (0, 0))
-    out.paste(frame, (0, top))
-    out.paste(frame.crop((0, h - 1, w, h)).resize((w, w - top - h)), (0, top + h))
+def trim(frame):
+    # Wider than 4:3 is needed: take an equal sliver off the top and bottom, never the sides.
+    cut = (frame.height - frame.width * H // W) // 2
+    return frame.crop((0, cut, frame.width, cut + frame.width * H // W))
+
+
+def widen(frame):
+    # Square scenes: keep the whole frame and continue the backdrop sideways.
+    frame = frame.resize((H, H), Image.LANCZOS)
+    left = (W - H) // 2
+    out = Image.new("RGB", (W, H))
+    out.paste(frame.crop((0, 0, 1, H)).resize((left, H)), (0, 0))
+    out.paste(frame, (left, 0))
+    out.paste(frame.crop((H - 1, 0, H, H)).resize((W - left - H, H)), (left + H, 0))
     return out
 
 
 # name: (source, transform, frame used for the reduced-motion still)
 LOOPS = {
-    "snowboard-carve": ("snowboard/carve/final4/carve.webp", None, 0),
-    "parry": ("gaming/swordsman-v10-hat/hd/loop-hd.webp", square_parry, 42),
-    "latte": ("barista/pour.webp", None, -1),
+    "snowboard-carve": ("snowboard/carve/final5-backdrop/carve-wide.webp", trim, 0),
+    "parry": ("gaming/swordsman-v10-hat/hd/loop-hd.webp", trim, 42),
+    "latte": ("barista/pour.webp", widen, -1),
 }
 
 for name, (source, transform, still) in LOOPS.items():
@@ -34,7 +39,7 @@ for name, (source, transform, still) in LOOPS.items():
         rgb = frame.convert("RGB")
         if transform:
             rgb = transform(rgb)
-        frames.append(rgb.resize((SIZE, SIZE), Image.LANCZOS))
+        frames.append(rgb if rgb.size == (W, H) else rgb.resize((W, H), Image.LANCZOS))
     frames[0].save(OUT + f"bee-{name}-loop.webp", save_all=True, append_images=frames[1:],
                    duration=durations, loop=0, quality=QUALITY.get(name, 80), method=4)
     frames[still].save(OUT + f"bee-{name}-still.webp", quality=88, method=6)

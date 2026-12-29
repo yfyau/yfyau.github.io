@@ -357,7 +357,9 @@ function PortfolioV2({ initialYear = new Date().getFullYear() }) {
       });
     };
     const updateLayout = () => {
-      root.style.setProperty("--v2-header-offset", `${header.getBoundingClientRect().height + 16}px`);
+      // A negative sticky top tucks part of the header away, so only the rest covers content.
+      const tucked = Math.min(parseFloat(window.getComputedStyle(header).top) || 0, 0);
+      root.style.setProperty("--v2-header-offset", `${header.getBoundingClientRect().height + tucked + 16}px`);
       if (observer) observer.disconnect();
       markVisibleSection();
       if (window.IntersectionObserver) {
@@ -598,8 +600,8 @@ function PortfolioV2({ initialYear = new Date().getFullYear() }) {
                     src={interestImage.visible.src}
                     alt={interestImage.incoming ? "" : interestImage.visible.alt}
                     aria-hidden={interestImage.incoming ? "true" : undefined}
-                    width="768"
-                    height="768"
+                    width="924"
+                    height="693"
                     loading="lazy"
                     onError={(event) => handleInterestImageError(event, interestImage.visible.key)}
                   />
@@ -611,8 +613,8 @@ function PortfolioV2({ initialYear = new Date().getFullYear() }) {
                       className={`v2-interest-art-image v2-interest-art-image--incoming${interestImage.phase === "entering" ? " v2-interest-art-image--ready" : ""}`}
                       src={interestImage.incoming.src}
                       alt={interestImage.incoming.alt}
-                      width="768"
-                      height="768"
+                      width="924"
+                      height="693"
                       loading="lazy"
                       onLoad={() => handleInterestImageLoad(interestImage.incoming.key)}
                       onError={(event) => handleInterestImageError(event, interestImage.incoming.key)}
