@@ -27,7 +27,7 @@ def widen(frame):
 # name: (source, transform, frame used for the reduced-motion still)
 LOOPS = {
     "snowboard-carve": ("snowboard/carve/final5-backdrop/carve-wide.webp", trim, 0),
-    "parry": ("gaming/swordsman-v10-hat/hd/loop-hd.webp", trim, 42),
+    "parry": ("gaming/swordsman-v11-plaid/hd/loop-hd.webp", trim, 42),
     "latte": ("barista/pour.webp", widen, -1),
 }
 
