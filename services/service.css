@@ -96,7 +96,9 @@ a:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; box-shad
 h1 { max-width: 13ch; margin: 0; font-size: clamp(3.4rem, 8vw, 8rem); font-weight: 800; letter-spacing: -0.05em; line-height: 0.93; overflow-wrap: anywhere; }
 .hero-lead { max-width: 26ch; margin: 2.2rem 0 0; font-size: clamp(1.4rem, 2.5vw, 2.15rem); font-weight: 700; letter-spacing: -0.025em; line-height: 1.18; }
 .hero-detail { max-width: 38rem; margin: 1.2rem 0 0; font-size: 1rem; line-height: 1.55; }
-.hero-note { align-self: end; padding: 1.5rem; border: 2px solid var(--ink); border-radius: 1rem; background: var(--white); box-shadow: 0.4rem 0.45rem 0 var(--ink); transform: rotate(2deg); }
+.hero-side { display: grid; justify-items: center; }
+.hero-bee { display: block; width: min(100%, 19rem); height: auto; margin-bottom: 0.5rem; }
+.hero-note { padding: 1.5rem; border: 2px solid var(--ink); border-radius: 1rem; background: var(--white); box-shadow: 0.4rem 0.45rem 0 var(--ink); transform: rotate(2deg); }
 .hero-note span { display: block; margin-bottom: 1.2rem; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; }
 .hero-note p { margin: 0; font-size: clamp(1.25rem, 2vw, 1.7rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.15; }
 
@@ -132,6 +134,8 @@ h1 { max-width: 13ch; margin: 0; font-size: clamp(3.4rem, 8vw, 8rem); font-weigh
 
 @media (max-width: 52rem) {
   .service-hero { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .hero-side { justify-items: start; }
+  .hero-bee { width: min(70%, 14rem); }
   .hero-note { max-width: 22rem; transform: rotate(-1deg); }
   .content-grid { grid-template-columns: 1fr; }
   .outcome-inner { grid-template-columns: 1fr; gap: 0.5rem; }
