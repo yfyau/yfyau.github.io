@@ -12,25 +12,27 @@ const HeroBeeLoop = "/v2/mascot/bee-coding-loop.webp";
 
 const interestAssets = {
   snowboarding: {
-    src: "/v2/mascot/bee-snowboard-carve-loop.webp",
-    still: "/v2/mascot/bee-snowboard-carve-still.webp",
+    src: "/v2/mascot/bee-snowboard-carve-still.webp",
+    video: "/v2/mascot/bee-snowboard-carve-loop.mp4",
     alt: "A matte 3D bee in a red check jacket snowboarding through a carved turn",
   },
   games: {
-    src: "/v2/mascot/bee-parry-loop.webp",
-    still: "/v2/mascot/bee-parry-still.webp",
+    src: "/v2/mascot/bee-parry-still.webp",
+    video: "/v2/mascot/bee-parry-loop.mp4",
     alt: "A matte 3D bee parrying a swordsman on a bridge at sunset",
   },
   coffee: {
-    src: "/v2/mascot/bee-latte-loop.webp",
-    still: "/v2/mascot/bee-latte-still.webp",
+    src: "/v2/mascot/bee-latte-still.webp",
+    video: "/v2/mascot/bee-latte-loop.mp4",
     alt: "A matte 3D bee pouring coffee into latte art",
   },
 };
 
 const INTEREST_TRANSITION_MS = 300;
 
-const createInterestImage = (key) => ({
+// The id keeps each layer's elements mounted through a crossfade and unique across selections.
+const createInterestImage = (key, id) => ({
+  id,
   key,
   ...interestAssets[key],
 });
@@ -40,6 +42,19 @@ const prefersReducedMotion = () => (
   typeof window.matchMedia === "function" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches
 );
+
+const watchReducedMotion = (onChange) => {
+  if (typeof window.matchMedia !== "function") return undefined;
+  const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const syncMotion = () => onChange(preference.matches);
+  syncMotion();
+  if (preference.addEventListener) {
+    preference.addEventListener("change", syncMotion);
+    return () => preference.removeEventListener("change", syncMotion);
+  }
+  preference.addListener?.(syncMotion);
+  return () => preference.removeListener?.(syncMotion);
+};
 
 const sections = [
   { id: "top", label: "Home" },
@@ -158,10 +173,41 @@ function WordmarkMascot() {
   );
 }
 
-// A failed image drops its still, so the avatar fallback in `src` can show.
-function InterestStill({ image }) {
-  if (!image.still || image.src === MascotAvatar) return null;
-  return <source media="(prefers-reduced-motion: reduce)" srcSet={image.still} />;
+// Covers the still only while it really plays, so a blocked or failed video leaves the still.
+function InterestVideo({ src, className }) {
+  const videoRef = useRef(null);
+  const [playback, setPlayback] = useState("loading");
+
+  useEffect(() => {
+    const video = videoRef.current;
+    let active = true;
+    // React 16 omits the muted attribute, which some browsers need for autoplay.
+    video.defaultMuted = true;
+    video.muted = true;
+    video.play()?.catch((error) => {
+      // An interrupted play() can still resume; the still stays until it does.
+      if (active && error.name !== "AbortError") setPlayback("failed");
+    });
+    return () => { active = false; };
+  }, []);
+
+  if (playback === "failed") return null;
+  return (
+    <video
+      ref={videoRef}
+      className={`${className} v2-interest-art-video${playback === "playing" ? " v2-interest-art-video--playing" : ""}`}
+      src={src}
+      aria-hidden="true"
+      width="924"
+      height="692"
+      autoPlay
+      muted
+      loop
+      playsInline
+      onPlaying={() => setPlayback("playing")}
+      onError={() => setPlayback("failed")}
+    />
+  );
 }
 
 function HeroMascot() {
@@ -180,23 +226,10 @@ function HeroMascot() {
     else setPosterFailed(true);
   }, [posterFailed]);
 
-  useEffect(() => {
-    if (typeof window.matchMedia !== "function") return;
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const syncMotion = () => {
-      setMotionAllowed(!preference.matches);
-      if (preference.matches) {
-        setAnimation((current) => current === "ready" ? "loading" : current);
-      }
-    };
-    syncMotion();
-    if (preference.addEventListener) {
-      preference.addEventListener("change", syncMotion);
-      return () => preference.removeEventListener("change", syncMotion);
-    }
-    preference.addListener?.(syncMotion);
-    return () => preference.removeListener?.(syncMotion);
-  }, []);
+  useEffect(() => watchReducedMotion((reduced) => {
+    setMotionAllowed(!reduced);
+    if (reduced) setAnimation((current) => current === "ready" ? "loading" : current);
+  }), []);
 
   useEffect(() => {
     if (!posterSettled || !motionAllowed || loopRequested) return;
@@ -252,8 +285,8 @@ function HeroMascot() {
           src={HeroBeeLoop}
           alt=""
           aria-hidden="true"
-          width="1254"
-          height="1254"
+          width="1088"
+          height="1088"
           fetchpriority="low"
           onLoad={() => setAnimation("ready")}
           onError={() => setAnimation("failed")}
@@ -273,10 +306,14 @@ function PortfolioV2({ initialYear = new Date().getFullYear() }) {
   }, []);
   const [selectedInterest, setSelectedInterest] = useState("coffee");
   const [interestImage, setInterestImage] = useState(() => ({
-    visible: createInterestImage("coffee"),
+    visible: createInterestImage("coffee", 0),
     incoming: null,
     phase: "idle",
   }));
+  const [interestNear, setInterestNear] = useState(false);
+  const [motionAllowed, setMotionAllowed] = useState(false);
+  const interestArtRef = useRef(null);
+  const interestImageIdRef = useRef(0);
   const rootRef = useRef(null);
   const mainRef = useRef(null);
   const interestTransitionTimerRef = useRef(null);
@@ -296,13 +333,13 @@ function PortfolioV2({ initialYear = new Date().getFullYear() }) {
   useEffect(() => {
     if (interestImage.phase !== "entering" || !interestImage.incoming) return undefined;
 
-    const transitionKey = interestImage.incoming.key;
+    const transitionId = interestImage.incoming.id;
     interestTransitionTimerRef.current = window.setTimeout(() => {
       setInterestImage((current) => {
         if (
           current.phase !== "entering" ||
           !current.incoming ||
-          current.incoming.key !== transitionKey
+          current.incoming.id !== transitionId
         ) {
           return current;
         }
@@ -317,6 +354,28 @@ function PortfolioV2({ initialYear = new Date().getFullYear() }) {
 
     return clearInterestTransitionTimer;
   }, [interestImage.phase, interestImage.incoming]);
+
+  useEffect(() => watchReducedMotion((reduced) => setMotionAllowed(!reduced)), []);
+
+  useEffect(() => {
+    const still = interestArtRef.current.querySelector("img");
+    // The prerendered still may fail before React attaches its handlers; ask again so they see it.
+    if (still.complete && !still.naturalWidth) still.src = still.getAttribute("src");
+  }, []);
+
+  useEffect(() => {
+    if (!window.IntersectionObserver) {
+      setInterestNear(true);
+      return undefined;
+    }
+    const observer = new window.IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      setInterestNear(true);
+      observer.disconnect();
+    }, { rootMargin: "200px 0px" });
+    observer.observe(interestArtRef.current);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -402,12 +461,13 @@ function PortfolioV2({ initialYear = new Date().getFullYear() }) {
   const handleInterestSelect = (key) => {
     setSelectedInterest(key);
     clearInterestTransitionTimer();
+    interestImageIdRef.current += 1;
+    const nextImage = createInterestImage(key, interestImageIdRef.current);
 
     setInterestImage((current) => {
       const currentImage = current.phase === "entering" && current.incoming
         ? current.incoming
         : current.visible;
-      const nextImage = createInterestImage(key);
 
       if (
         prefersReducedMotion() ||
@@ -428,12 +488,12 @@ function PortfolioV2({ initialYear = new Date().getFullYear() }) {
     });
   };
 
-  const handleInterestImageLoad = (key) => {
+  const handleInterestImageLoad = (id) => {
     setInterestImage((current) => {
       if (
         current.phase !== "waiting" ||
         !current.incoming ||
-        current.incoming.key !== key
+        current.incoming.id !== id
       ) {
         return current;
       }
@@ -441,7 +501,7 @@ function PortfolioV2({ initialYear = new Date().getFullYear() }) {
     });
   };
 
-  const handleInterestImageError = (event, key) => {
+  const handleInterestImageError = (event, id) => {
     const image = event.currentTarget;
     if (
       image.dataset.mascotFallback === "true" ||
@@ -452,7 +512,7 @@ function PortfolioV2({ initialYear = new Date().getFullYear() }) {
     image.src = MascotAvatar;
     setInterestImage((current) => {
       const updateSource = (candidate) => (
-        candidate && candidate.key === key
+        candidate && candidate.id === id
           ? { ...candidate, src: MascotAvatar, alt: MascotAvatarAlt }
           : candidate
       );
@@ -592,35 +652,33 @@ function PortfolioV2({ initialYear = new Date().getFullYear() }) {
             </div>
 
             <article className={`v2-interest-story v2-interest-story--${selectedInterest}`} aria-live="polite">
-              <div className="v2-interest-art">
-                <picture key={`visible-${interestImage.visible.key}-${interestImage.visible.src}`}>
-                  <InterestStill image={interestImage.visible} />
-                  <img
-                    className={`v2-interest-art-image v2-interest-art-image--visible${interestImage.incoming && interestImage.phase === "entering" ? " v2-interest-art-image--leaving" : ""}`}
-                    src={interestImage.visible.src}
-                    alt={interestImage.incoming ? "" : interestImage.visible.alt}
-                    aria-hidden={interestImage.incoming ? "true" : undefined}
-                    width="924"
-                    height="693"
-                    loading="lazy"
-                    onError={(event) => handleInterestImageError(event, interestImage.visible.key)}
-                  />
-                </picture>
-                {interestImage.incoming ? (
-                  <picture key={`incoming-${interestImage.incoming.key}-${interestImage.incoming.src}`}>
-                    <InterestStill image={interestImage.incoming} />
-                    <img
-                      className={`v2-interest-art-image v2-interest-art-image--incoming${interestImage.phase === "entering" ? " v2-interest-art-image--ready" : ""}`}
-                      src={interestImage.incoming.src}
-                      alt={interestImage.incoming.alt}
-                      width="924"
-                      height="693"
-                      loading="lazy"
-                      onLoad={() => handleInterestImageLoad(interestImage.incoming.key)}
-                      onError={(event) => handleInterestImageError(event, interestImage.incoming.key)}
-                    />
-                  </picture>
-                ) : null}
+              <div className="v2-interest-art" ref={interestArtRef}>
+                {[interestImage.visible, interestImage.incoming].filter(Boolean).map((image) => {
+                  const isIncoming = image === interestImage.incoming;
+                  const isOutgoing = !isIncoming && Boolean(interestImage.incoming);
+                  const isEntering = interestImage.phase === "entering";
+                  const className = isIncoming
+                    ? `v2-interest-art-image v2-interest-art-image--incoming${isEntering ? " v2-interest-art-image--ready" : ""}`
+                    : `v2-interest-art-image v2-interest-art-image--visible${isOutgoing && isEntering ? " v2-interest-art-image--leaving" : ""}`;
+                  return (
+                    <React.Fragment key={image.id}>
+                      <img
+                        className={className}
+                        src={image.src}
+                        alt={isOutgoing ? "" : image.alt}
+                        aria-hidden={isOutgoing ? "true" : undefined}
+                        width="924"
+                        height="693"
+                        loading="lazy"
+                        onLoad={() => handleInterestImageLoad(image.id)}
+                        onError={(event) => handleInterestImageError(event, image.id)}
+                      />
+                      {interestNear && motionAllowed && image.src !== MascotAvatar ? (
+                        <InterestVideo src={image.video} className={className} />
+                      ) : null}
+                    </React.Fragment>
+                  );
+                })}
               </div>
               <div className="v2-interest-copy">
                 <h3>{selected.heading}</h3>

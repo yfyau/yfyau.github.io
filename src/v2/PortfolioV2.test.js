@@ -1,5 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom";
+import ReactDOMServer from "react-dom/server";
 import { act } from "react-dom/test-utils";
 import { expect, it, vi } from "vitest";
 
@@ -12,6 +13,46 @@ const renderV2 = () => {
     ReactDOM.render(<PortfolioV2 />, container);
   });
   return container;
+};
+
+// Renders with motion allowed, a controllable viewport and a stubbed video player.
+const renderInterestVideo = ({ reduced = false, play = () => Promise.resolve() } = {}) => {
+  const media = Object.assign(new EventTarget(), { matches: reduced });
+  const observers = [];
+  vi.stubGlobal("matchMedia", () => media);
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(callback, options) {
+      Object.assign(this, { callback, options, targets: [], connected: true });
+      observers.push(this);
+    }
+    observe(target) { this.targets.push(target); }
+    unobserve() {}
+    disconnect() { this.connected = false; }
+  });
+  const playSpy = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(play);
+  const container = renderV2();
+  const art = container.querySelector(".v2-interest-art");
+  const observer = observers.find(({ targets }) => targets.includes(art));
+  return {
+    container,
+    art,
+    observer,
+    playSpy,
+    tabs: container.querySelectorAll(".v2-interest-tab"),
+    still: () => art.querySelector('img:not([aria-hidden="true"])'),
+    videos: () => Array.from(art.querySelectorAll("video")),
+    select: (tab) => act(() => { tab.dispatchEvent(new MouseEvent("click", { bubbles: true })); }),
+    fire: (target, type) => act(() => { target.dispatchEvent(new Event(type)); }),
+    intersect: (isIntersecting) => act(() => { observer.callback([{ target: art, isIntersecting }]); }),
+    setReduced: (matches) => act(() => {
+      media.matches = matches;
+      media.dispatchEvent(new Event("change"));
+    }),
+    restore: () => {
+      playSpy.mockRestore();
+      vi.unstubAllGlobals();
+    },
+  };
 };
 
 const cleanup = (container) => {
@@ -148,7 +189,7 @@ it("switches the selected off-duty interest and its matching mascot art", () => 
   ]);
   expect(story.getAttribute("aria-live")).toBe("polite");
   expect(story.textContent).toContain("A small ritual.");
-  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-latte-loop.webp");
+  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-latte-still.webp");
   expect(getArt().getAttribute("alt")).toContain("pouring coffee");
 
   act(() => {
@@ -162,7 +203,7 @@ it("switches the selected off-duty interest and its matching mascot art", () => 
   ]);
   expect(story.textContent).toContain("Find the clean line.");
   expect(story.textContent).toContain("cold air");
-  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-loop.webp");
+  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-still.webp");
   expect(getArt().getAttribute("alt")).toContain("snowboarding");
 
   act(() => {
@@ -175,7 +216,7 @@ it("switches the selected off-duty interest and its matching mascot art", () => 
     "true",
   ]);
   expect(story.textContent).toContain("One more attempt.");
-  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-parry-loop.webp");
+  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-parry-still.webp");
   expect(getArt().getAttribute("alt")).toContain("parrying a swordsman");
   expect(story.textContent).toContain("Sekiro");
 
@@ -203,13 +244,13 @@ it("falls back once and remounts the next selected mascot after a load failure",
     buttons[1].dispatchEvent(new MouseEvent("click", { bubbles: true }));
   });
 
-  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-loop.webp");
+  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-still.webp");
 
   act(() => {
     buttons[0].dispatchEvent(new MouseEvent("click", { bubbles: true }));
   });
 
-  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-latte-loop.webp");
+  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-latte-still.webp");
 
   cleanup(container);
 });
@@ -303,7 +344,7 @@ it("describes an interest fallback as an avatar and restores the selected scene 
 
   const outgoing = container.querySelector('.v2-interest-art img[aria-hidden="true"]');
   expect(outgoing.getAttribute("alt")).toBe("");
-  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-loop.webp");
+  expect(getArt().getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-still.webp");
   expect(getArt().getAttribute("alt")).toBe("A matte 3D bee in a red check jacket snowboarding through a carved turn");
 
   cleanup(container);
@@ -347,7 +388,7 @@ it("crossfades from the loaded outgoing art while keeping one accessible active 
   const incoming = container.querySelector('.v2-interest-art img:not([aria-hidden="true"])');
   expect(outgoing).not.toBeNull();
   expect(outgoing.getAttribute("alt")).toBe("");
-  expect(incoming.getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-loop.webp");
+  expect(incoming.getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-still.webp");
   expect(incoming.getAttribute("alt")).toContain("snowboarding");
   expect(incoming.className).toContain("v2-interest-art-image--incoming");
 
@@ -362,7 +403,7 @@ it("crossfades from the loaded outgoing art while keeping one accessible active 
   });
 
   expect(container.querySelectorAll(".v2-interest-art img")).toHaveLength(1);
-  expect(container.querySelector('.v2-interest-art img:not([aria-hidden="true"])').getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-loop.webp");
+  expect(container.querySelector('.v2-interest-art img:not([aria-hidden="true"])').getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-still.webp");
 
   cleanup(container);
   vi.useRealTimers();
@@ -381,9 +422,9 @@ it("lets the latest rapid interest selection win", () => {
   expect(buttons[1].getAttribute("aria-pressed")).toBe("false");
   expect(buttons[2].getAttribute("aria-pressed")).toBe("true");
   expect(container.querySelector(".v2-interest-story").textContent).toContain("One more attempt.");
-  expect(container.querySelector('.v2-interest-art img:not([aria-hidden="true"])').getAttribute("src")).toBe("/v2/mascot/bee-parry-loop.webp");
+  expect(container.querySelector('.v2-interest-art img:not([aria-hidden="true"])').getAttribute("src")).toBe("/v2/mascot/bee-parry-still.webp");
   expect(container.querySelectorAll(".v2-interest-art img")).toHaveLength(2);
-  expect(container.querySelector('.v2-interest-art img[aria-hidden="true"]').getAttribute("src")).toBe("/v2/mascot/bee-latte-loop.webp");
+  expect(container.querySelector('.v2-interest-art img[aria-hidden="true"]').getAttribute("src")).toBe("/v2/mascot/bee-latte-still.webp");
 
   cleanup(container);
 });
@@ -406,7 +447,7 @@ it("updates immediately without a lingering outgoing image when reduced motion i
 
   const active = container.querySelector('.v2-interest-art img:not([aria-hidden="true"])');
   expect(container.querySelectorAll(".v2-interest-art img")).toHaveLength(1);
-  expect(active.getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-loop.webp");
+  expect(active.getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-still.webp");
   expect(active.getAttribute("alt")).toContain("snowboarding");
 
   cleanup(container);
@@ -488,19 +529,220 @@ it.each([800, 1200])("marks Contact at page bottom and restores Service above it
   }
 });
 
-it("offers a still for reduced motion and lets a failed loop fall back to the avatar", () => {
-  const container = renderV2();
-  const art = () => container.querySelector(".v2-interest-art img");
-  const source = () => container.querySelector(".v2-interest-art source");
+it("prerenders only the interest still, without a video or motion-dependent source", () => {
+  const container = document.createElement("div");
+  container.innerHTML = ReactDOMServer.renderToString(<PortfolioV2 />);
+  const art = container.querySelector(".v2-interest-art");
+  expect(art.children).toHaveLength(1);
+  expect(art.querySelector("img").getAttribute("src")).toBe("/v2/mascot/bee-latte-still.webp");
+  expect(container.innerHTML).not.toMatch(/\.mp4|-loop\.webp/);
+});
 
-  expect(source().getAttribute("media")).toBe("(prefers-reduced-motion: reduce)");
-  expect(source().getAttribute("srcset")).toBe("/v2/mascot/bee-latte-still.webp");
+it("asks again for a prerendered interest still that failed before hydration", () => {
+  const container = document.createElement("div");
+  container.innerHTML = ReactDOMServer.renderToString(<PortfolioV2 />);
+  document.body.appendChild(container);
+  const still = container.querySelector(".v2-interest-art img");
+  const setSource = vi.fn();
+  Object.defineProperty(still, "complete", { value: true });
+  Object.defineProperty(still, "src", { set: setSource });
+  try {
+    act(() => { ReactDOM.hydrate(<PortfolioV2 />, container); });
+    expect(container.querySelector(".v2-interest-art img")).toBe(still);
+    expect(setSource).toHaveBeenCalledWith("/v2/mascot/bee-latte-still.webp");
+    act(() => { still.dispatchEvent(new Event("error")); });
+    expect(setSource).toHaveBeenLastCalledWith("/v2/mascot/bee-avatar.webp");
+    expect(still.getAttribute("alt")).toBe("A bee avatar with round glasses and blue wings.");
+  } finally {
+    cleanup(container);
+  }
+});
 
-  act(() => {
-    art().dispatchEvent(new Event("error"));
-  });
+it("mounts the interest video only once the card is near the viewport", () => {
+  const view = renderInterestVideo();
+  try {
+    expect(view.observer.options.rootMargin).toBe("200px 0px");
+    expect(view.still().getAttribute("src")).toBe("/v2/mascot/bee-latte-still.webp");
+    expect(view.videos()).toHaveLength(0);
+    view.intersect(false);
+    expect(view.videos()).toHaveLength(0);
+    expect(view.container.innerHTML).not.toContain(".mp4");
 
-  expect(source()).toBeNull();
-  expect(art().getAttribute("src")).toBe("/v2/mascot/bee-avatar.webp");
-  cleanup(container);
+    view.intersect(true);
+    const [video] = view.videos();
+    expect(view.videos()).toHaveLength(1);
+    expect(view.observer.connected).toBe(false);
+    expect(video.getAttribute("src")).toBe("/v2/mascot/bee-latte-loop.mp4");
+    expect(video.muted).toBe(true);
+    expect(video.hasAttribute("muted")).toBe(true);
+    expect(video.autoplay).toBe(true);
+    expect(video.loop).toBe(true);
+    expect(video.hasAttribute("playsinline")).toBe(true);
+    expect(video.getAttribute("aria-hidden")).toBe("true");
+    expect(view.playSpy).toHaveBeenCalledTimes(1);
+
+    // The still covers the card until frames are really playing.
+    expect(video.className).not.toContain("v2-interest-art-video--playing");
+    view.fire(video, "playing");
+    expect(video.className).toContain("v2-interest-art-video--playing");
+    expect(view.still().getAttribute("alt")).toBe("A matte 3D bee pouring coffee into latte art");
+  } finally {
+    cleanup(view.container);
+    view.restore();
+  }
+});
+
+it("crossfades to the next interest and keeps its playing video mounted", () => {
+  vi.useFakeTimers();
+  const view = renderInterestVideo();
+  try {
+    view.intersect(true);
+    const [latte] = view.videos();
+    view.fire(latte, "playing");
+
+    [[1, "snowboard-carve"], [2, "parry"], [0, "latte"]].forEach(([index, name]) => {
+      const [previous] = view.videos();
+      view.select(view.tabs[index]);
+      const [outgoing, incoming] = view.videos();
+      expect(view.videos()).toHaveLength(2);
+      expect(outgoing).toBe(previous);
+      expect(outgoing.className).toContain("v2-interest-art-image--visible");
+      expect(incoming.getAttribute("src")).toBe(`/v2/mascot/bee-${name}-loop.mp4`);
+      expect(incoming.className).toContain("v2-interest-art-image--incoming");
+      expect(incoming.className).not.toContain("v2-interest-art-image--ready");
+
+      view.fire(view.still(), "load");
+      expect(incoming.className).toContain("v2-interest-art-image--ready");
+      expect(outgoing.className).toContain("v2-interest-art-image--leaving");
+      view.fire(incoming, "playing");
+      act(() => { vi.advanceTimersByTime(300); });
+
+      // The same element must survive, or the video would restart after each crossfade.
+      expect(view.videos()).toEqual([incoming]);
+      expect(view.videos()[0]).toBe(incoming);
+      expect(incoming.className).toContain("v2-interest-art-image--visible");
+      expect(incoming.className).toContain("v2-interest-art-video--playing");
+      expect(view.still().getAttribute("src")).toBe(`/v2/mascot/bee-${name}-still.webp`);
+    });
+  } finally {
+    cleanup(view.container);
+    view.restore();
+    vi.useRealTimers();
+  }
+});
+
+it("finishes on the latest interest when switching back during a crossfade", () => {
+  vi.useFakeTimers();
+  const view = renderInterestVideo();
+  try {
+    view.intersect(true);
+    const leavingStill = view.still();
+    view.select(view.tabs[1]);
+    const staleStill = view.still();
+    view.fire(staleStill, "load");
+    act(() => { vi.advanceTimersByTime(100); });
+
+    // The first coffee layer is still leaving, so a fresh one must report its own load.
+    view.select(view.tabs[0]);
+    expect(view.still()).not.toBe(staleStill);
+    expect(view.still()).not.toBe(leavingStill);
+    view.fire(staleStill, "load");
+    expect(view.still().className).not.toContain("v2-interest-art-image--ready");
+    view.fire(view.still(), "load");
+    act(() => { vi.advanceTimersByTime(300); });
+
+    expect(view.art.querySelectorAll("img")).toHaveLength(1);
+    expect(view.still().getAttribute("src")).toBe("/v2/mascot/bee-latte-still.webp");
+    expect(view.videos().map((video) => video.getAttribute("src"))).toEqual(["/v2/mascot/bee-latte-loop.mp4"]);
+  } finally {
+    cleanup(view.container);
+    view.restore();
+    vi.useRealTimers();
+  }
+});
+
+it("keeps the still after a video error, then the avatar if the still fails too", () => {
+  const view = renderInterestVideo();
+  try {
+    view.intersect(true);
+    view.fire(view.videos()[0], "playing");
+    view.fire(view.videos()[0], "error");
+    expect(view.videos()).toHaveLength(0);
+    expect(view.still().getAttribute("src")).toBe("/v2/mascot/bee-latte-still.webp");
+    expect(view.still().getAttribute("alt")).toContain("pouring coffee");
+
+    view.fire(view.still(), "error");
+    expect(view.videos()).toHaveLength(0);
+    expect(view.still().getAttribute("src")).toBe("/v2/mascot/bee-avatar.webp");
+    expect(view.still().getAttribute("alt")).toBe("A bee avatar with round glasses and blue wings.");
+
+    // A failure belongs to one layer: the next interest still gets its video.
+    view.select(view.tabs[2]);
+    expect(view.videos().map((video) => video.getAttribute("src"))).toEqual(["/v2/mascot/bee-parry-loop.mp4"]);
+  } finally {
+    cleanup(view.container);
+    view.restore();
+  }
+});
+
+it("keeps the still when the browser refuses to play and stays quiet after unmounting", async () => {
+  const rejections = [];
+  const view = renderInterestVideo({ play: () => new Promise((_resolve, reject) => { rejections.push(reject); }) });
+  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  const settle = (name) => act(async () => { rejections.pop()(new DOMException("play() rejected", name)); });
+  try {
+    view.intersect(true);
+    // The browser may resume an interrupted play(), so that is not a refusal.
+    await settle("AbortError");
+    expect(view.videos()).toHaveLength(1);
+
+    view.setReduced(true);
+    view.setReduced(false);
+    await settle("NotAllowedError");
+    expect(view.videos()).toHaveLength(0);
+    expect(view.still().getAttribute("src")).toBe("/v2/mascot/bee-latte-still.webp");
+
+    view.select(view.tabs[1]);
+    expect(view.videos()).toHaveLength(1);
+    view.setReduced(true);
+    await settle("NotAllowedError");
+    expect(errors).not.toHaveBeenCalled();
+  } finally {
+    cleanup(view.container);
+    errors.mockRestore();
+    view.restore();
+  }
+});
+
+it("shows only interest stills with reduced motion and follows a live preference change", () => {
+  const view = renderInterestVideo({ reduced: true });
+  try {
+    view.intersect(true);
+    expect(view.videos()).toHaveLength(0);
+    view.select(view.tabs[1]);
+    expect(view.still().getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-still.webp");
+    expect(view.container.innerHTML).not.toMatch(/\.mp4|bee-(latte|parry|snowboard-carve)-loop/);
+    expect(view.playSpy).not.toHaveBeenCalled();
+
+    view.setReduced(false);
+    expect(view.videos().map((video) => video.getAttribute("src"))).toEqual(["/v2/mascot/bee-snowboard-carve-loop.mp4"]);
+    view.setReduced(true);
+    expect(view.videos()).toHaveLength(0);
+    expect(view.still().getAttribute("src")).toBe("/v2/mascot/bee-snowboard-carve-still.webp");
+  } finally {
+    cleanup(view.container);
+    view.restore();
+  }
+});
+
+it("lets a failed interest still fall back to the avatar with reduced motion", () => {
+  const view = renderInterestVideo({ reduced: true });
+  try {
+    view.fire(view.still(), "error");
+    expect(view.art.querySelector("source")).toBeNull();
+    expect(view.still().getAttribute("src")).toBe("/v2/mascot/bee-avatar.webp");
+  } finally {
+    cleanup(view.container);
+    view.restore();
+  }
 });

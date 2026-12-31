@@ -772,12 +772,9 @@
   height: 2rem;
 }
 
-.v2-interest-art picture {
-  display: contents;
-}
-
 /* Every scene is rendered at this shape, so it fills the card without bars or cropping. */
-.v2-interest-art img {
+.v2-interest-art img,
+.v2-interest-art video {
   position: relative;
   z-index: 1;
   grid-area: 1 / 1;
@@ -810,6 +807,19 @@
   opacity: 1;
   transform: translateY(0) scale(1);
 }
+
+/* Videos are one pixel row shorter than 4:3, so cover keeps the background from showing. */
+.v2-interest-art .v2-interest-art-video {
+  object-fit: cover;
+  visibility: hidden;
+}
+
+.v2-interest-art .v2-interest-art-video--playing {
+  visibility: visible;
+  animation: v2-interest-video-in 300ms ease;
+}
+
+@keyframes v2-interest-video-in { from { opacity: 0; } }
 
 .v2-interest-sticker {
   position: absolute;
@@ -1411,7 +1421,8 @@
     transition-duration: 0.01ms !important;
   }
 
-  .v2-interest-art img {
+  .v2-interest-art img,
+  .v2-interest-art video {
     transition: none;
   }
 
