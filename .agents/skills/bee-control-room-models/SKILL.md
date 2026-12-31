@@ -31,6 +31,7 @@ Effort: Large work is reviewed at High; Medium and Small at Medium.
 
 ### When it goes wrong
 
+- **Check which model ran before accepting a review.** Where the harness reports the executed model, compare it with the requested one. A different model means that review did not happen: say so and run it again on the right one. Where nothing reports it, record the model as requested, unconfirmed.
 - A review fails (error, timeout, wrong material, unusable answer): retry once, then treat that reviewer as unavailable and say so.
 - A verifiable defect from any one reviewer must be handled and cannot be outvoted.
 - Judgment calls go by majority of the reviewers that ran; one that did not raise a point has not voted for it.

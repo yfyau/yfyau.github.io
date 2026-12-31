@@ -21,9 +21,62 @@ SETTINGS = (".claude/settings.local.json", ".codex/hooks.json", ".codex/config.t
 USES = "planning research coding debugging frontend 3d computer-use automation overnight chores".split()
 FIELDS = ("rounds", "failed_checks", "high", "medium", "low")
 HEADLESS = re.compile(  # a model CLI in command position, with or without a path
-    r"""(?:^|[;&|(])\s*(?:&\s*)?["']?(?:[^"'\s;&|]*[/\\])?"""
+    r"""(?:^[^\S\n]*|[;&|(]\s*)(?:&\s*)?["']?(?:[^"'\s;&|(]*[/\\])?"""
     r"""(?:codex(?:\.cmd|\.exe)?["']?\s+exec\b|claude(?:\.cmd|\.exe)?["']?(?:\s+[^\s;&|]+)*?\s+(?:-p|--print)\b)""",
     re.IGNORECASE | re.MULTILINE)
+# Mask only plain task metadata. A $( or backtick in double quotes keeps the argument visible.
+TASK_ARG = re.compile(r"""--(?:by|goal|done|note|focus|skip|anyway)(?:=|[ \t]+)(?:'[^'\n]*'|"(?:[^"$\x60\n]|\$(?!\())*")""")
+
+
+# Keep quoted arguments intact. Only a shell's -c argument is itself a command.
+SHELL_TOKEN = re.compile(r"""[;&|()\n]|[^\s;&|()'"]+|"(?:\\.|[^"\\])*(?:"|\\?\Z)|'[^']*(?:'|\Z)""")
+
+
+def headless(command):
+    if re.match(r"^[^;&|\n]*\btask\.py[\"']?\s", command):
+        command = TASK_ARG.sub(" ARG ", command)
+    if HEADLESS.search(command):
+        return True
+
+    def launch(words):
+        i = 0
+        while i < len(words):
+            name = re.split(r"[/\\]", words[i])[-1].lower()
+            name = re.sub(r"\.(exe|cmd)$", "", name)
+            if name == "codex":
+                return len(words) > i + 1 and words[i+1].lower() in ("exec", "e", "review")
+            if name == "claude":
+                return any(w.lower() in ("-p", "--print") for w in words[i+1:])
+            if name in ("bash", "sh", "zsh"):
+                return len(words) > i+2 and re.fullmatch("-[a-z]*c", words[i+1]) and headless(words[i+2])
+            if name in ("env", "npx", "command"):
+                i += 1
+                while i < len(words) and (words[i].startswith("-") or (name == "env" and "=" in words[i])):
+                    i += 1
+            elif name in ("python", "python3", "py", "task.py"):
+                while i < len(words) and not words[i].lower().endswith("task.py"):
+                    i += 1
+                if words[i+1:i+2] != ["check"]:
+                    return False
+                try:
+                    i = words.index("--", i+2) + 1
+                except ValueError:
+                    return False
+            else:
+                return False
+        return False
+
+    words = []
+    for token in SHELL_TOKEN.findall(command):
+        if token in ";&|()\n":
+            if launch(words):
+                return True
+            words = []
+        else:
+            words.append(token.strip("'\""))
+    return bool(launch(words))
+
+
 T3_LAUNCH = re.compile(r"^mcp__t3[-_]code__(delegate_task|t3_thread_launch|create_threads)$")  # each starts a model
 SECRET = re.compile(r"(^|/)(\.local|\.git|data)/|\.env|\.pem$|\.key$", re.IGNORECASE)  # never sent out
 AUTOMATED = ("<task-notification>", "[T3 Code:", "Delegated task node:")
@@ -71,10 +124,12 @@ def unlock(fd):
 
 
 def append(path, **event):
-    """One event, one line. Writers in several processes take turns; on a busy lock the event is still written."""
+    """One event, one line. Writers in several processes take turns; a lock failure must be reported."""
     path.parent.mkdir(parents=True, exist_ok=True)
     line = (json.dumps({"t": now(), **event}, ensure_ascii=False) + "\n").encode("utf-8")
     held = lock(path.with_name(path.name + ".lock"))
+    if held is None:
+        raise OSError("cannot lock task log: %s" % path)
     try:
         fd = os.open(str(path), os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_BINARY", 0), 0o644)
         try:  # write-only: opening the log to read its end costs ~20 ms on Windows; read() splits a glued line
@@ -83,8 +138,7 @@ def append(path, **event):
         finally:
             os.close(fd)
     finally:
-        if held is not None:
-            unlock(held)
+        unlock(held)
 
 
 UNREADABLE = {}  # log path -> lines read() skipped on its last read
@@ -100,7 +154,7 @@ KINDS = {  # what the engine reads from each kind of event; a line without it is
     "remind": {"tree": str},
     "agent": {}, "headless": {}, "tool": {}, "tool_fail": {}, "deny": {},
 }
-MAYBE = {"findings": list, "by": str, "use": str, "size": str, "lean": str}
+MAYBE = {"findings": list, "by": str, "use": str, "size": str, "lean": str, "counted": bool}
 COUNTS = ("n", "tokens")  # summary() adds these: whole numbers, never negative, never true/false
 ITEMS = {"done": str, "early": str, "criteria": int}
 
@@ -113,12 +167,20 @@ def readable(e):
         return False
     if any(type(e[key]) is not int or e[key] < 0 for key in COUNTS if key in e):
         return False
+    if e.get("n") == 0 or ("tree" in KINDS[e["k"]] and not e["tree"].strip()):
+        return False
+    if e["k"] == "check" and (not e["criteria"] or any(type(n) is not int or n < 1 for n in e["criteria"])):
+        return False
+    if e["k"] == "start" and not e["done"]:
+        return False
+    if e["k"] == "review" and "criteria" in e:
+        return False
     json.dumps(e, ensure_ascii=False).encode("utf-8")  # a lone surrogate raises here, so the record can be written
     if e["k"] == "review" and e["result"] in ("clean", "findings") and \
             (not isinstance(e.get("findings"), list) or (e["result"] == "findings") != bool(e["findings"])):
         return False  # a review result must hold together with its findings, or it could clear an open one
     severities = SCHEMA["properties"]["findings"]["items"]["properties"]["severity"]["enum"]
-    return all(isinstance(e[key], list) and all(isinstance(x, kind) for x in e[key])
+    return all(isinstance(e[key], list) and all(type(x) is kind for x in e[key])
                for key, kind in ITEMS.items() if key in e) and \
         all(isinstance(f, dict) and f.get("severity") in severities and isinstance(f.get("text"), str)
             for f in e.get("findings", []))
@@ -271,7 +333,8 @@ def summary(events, end_tree=None):
                 s["rounds"] += 1
                 pending["rounds"] += 1
                 failed_tree = None
-            items, checked = set(e.get("criteria", ["review"])), e["tree"]
+            items = set(e["criteria"]) if kind == "check" else {"review"}
+            checked = e["tree"]
             findings = e.get("findings", []) if kind == "review" else []
             if e["result"] == "fail" or findings:
                 counts["failed_checks"] += e["result"] == "fail"
@@ -283,8 +346,8 @@ def summary(events, end_tree=None):
             else:
                 s["open"] -= items
                 failed_tree = failed_tree if s["open"] else None  # nothing left to fix
-        s["launches"] += e.get("n", 1) * (kind in ("agent", "headless") or  # a review run outside was counted at its launch
-                                          (kind == "review" and e["result"] != "skip" and not e.get("by")))
+        s["launches"] += e.get("n", 1) * (kind in ("agent", "headless") or  # outside (by) and counted reviews had their launch
+                                          (kind == "review" and e["result"] != "skip" and not (e.get("by") or e.get("counted"))))
         s["tokens"] += e.get("tokens", 0)
         s["messages"] += kind == "message" and not e["auto"]
         s["failures"] += kind == "tool_fail"
@@ -304,9 +367,13 @@ def launches_blocked(s, wanted=1):
     return s["launches"] + wanted > MAX_LAUNCHES + s["more_launches"]
 
 
-def deny(log, why):
-    append(log, k="deny", why=why, hook=True)
-    reason = why + " 停低，向擁有者報告剩低咩；只有擁有者的訊息以「加一輪」或「加啟動」開頭先可以繼續。"
+def deny(log, why, then="停低，向擁有者報告剩低咩；只有擁有者的訊息以「加一輪」或「加啟動」開頭先可以繼續。"):
+    if log:
+        try:
+            append(log, k="deny", why=why, hook=True)
+        except OSError as error:
+            print(error, file=sys.stderr)
+    reason = why + " " + then
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                              "permissionDecisionReason": reason}}))
 
@@ -344,22 +411,29 @@ def before_tool(d, log):
             return deny(log, "修正輪數到上限。")
         for rel in edits:
             append(log or HOME / "idle.jsonl", k="edit", file=rel, s=sid, hook=True)
-    elif log and (tool in ("Agent", "Task", "Workflow", "collaborationspawn_agent", "spawn_agent")
-                  or tool.endswith(".spawn_agent") or T3_LAUNCH.match(tool)):
+        return
+    if log and (tool in ("Agent", "Task", "Workflow", "collaborationspawn_agent", "spawn_agent")
+                or tool.endswith(".spawn_agent") or T3_LAUNCH.match(tool)):
         batch = given.get("threads")  # create_threads starts several in one call
         wanted = len(batch) if isinstance(batch, list) and batch else 1
         if rounds_blocked(state):
             return deny(log, "修正輪數到上限。")
         if launches_blocked(state, wanted):
             return deny(log, "啟動次數到上限。")
-        append(log, k="agent", tool=tool, n=wanted, hook=True)  # counted when allowed; a batch is one write
-    elif log:
-        if HEADLESS.search(command) and "task.py" not in command:
-            if launches_blocked(state):
-                return deny(log, "啟動次數到上限。")
-            append(log, k="headless", command=command[:160], hook=True)
-        else:
+        launch = dict(k="agent", tool=tool, n=wanted)
+    elif log and command and headless(command):
+        if launches_blocked(state):
+            return deny(log, "啟動次數到上限。")
+        launch = dict(k="headless", command=command[:160])
+    else:
+        if log:
             append(log, k="tool", tool=tool, hook=True)
+        return
+    try:
+        append(log, **launch, hook=True)
+    except OSError as error:
+        print(error, file=sys.stderr)
+        return deny(None, "啟動紀錄寫入失敗。", "任務 log 寫唔到；停低，向擁有者報告。")
 
 
 def hook():
@@ -378,10 +452,14 @@ def hook():
         auto = text.startswith(AUTOMATED)
         if not log:
             return append(HOME / "idle.jsonl", k="message", auto=auto, s=d.get("session_id"), hook=True)
-        append(log, k="message", auto=auto, text=text[:80], hook=True)
-        for word, what in (("加一輪", "rounds"), ("加啟動", "launches")):
-            if text.startswith(word):
-                append(log, k="extra", what=what, hook=True)
+        try:
+            append(log, k="message", auto=auto, text=text[:80], hook=True)
+            for word, what in (("加一輪", "rounds"), ("加啟動", "launches")):
+                if text.startswith(word):
+                    append(log, k="extra", what=what, hook=True)
+        except OSError as error:
+            for stream in (sys.stdout, sys.stderr):  # Claude Code adds this hook's stdout to the model's context
+                print("訊息未完整記錄，未增加上限：%s" % error, file=stream)
     elif log and event == "PostToolUseFailure":
         append(log, k="tool_fail", tool=d.get("tool_name"), error=str(d.get("error"))[:200],
                command=str((d.get("tool_input") or {}).get("command", ""))[:120], hook=True)
@@ -479,27 +557,62 @@ def check(a, command):
         seen, before = tree(), seen  # what the command itself wrote counts as checked, but say so
         if seen != before:
             print("呢個檢查自己改咗檔案（當作檢查過）：%s" % ", ".join(changed(before, seen)[:8]))
-    append(log, k="check", criteria=numbers, result=result, note=a.note or "", tree=seen, **extra)
+    try:
+        append(log, k="check", criteria=numbers, result=result, note=a.note or "", tree=seen, **extra)
+    except OSError as error:
+        sys.exit("檢查結果未能寫入紀錄%s：%s" % ("（已嘗試執行指令，請勿自動重跑）" if command else "", error))
     report(log, "檢查 %s：%s" % (numbers, result))
 
 
+def unique_object(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("duplicate JSON key")
+    return obj
+
+
+def read_findings(file):
+    data = json.loads(file.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_object)
+    item = SCHEMA["properties"]["findings"]["items"]
+    if not isinstance(data, dict) or set(data) != {"findings"} or not isinstance(data["findings"], list):
+        raise ValueError('findings 檔案格式唔啱：要係 {"findings": [{"severity": ..., "text": ...}]}')
+    for n, f in enumerate(data["findings"], 1):
+        if not isinstance(f, dict) or set(f) != set(item["required"]) or not isinstance(f["text"], str) or \
+                f["severity"] not in item["properties"]["severity"]["enum"]:
+            raise ValueError("findings 第 %d 項格式唔啱：只可以有 severity（low|medium|high）同 text（字串）。" % n)
+        f["text"].encode("utf-8")
+    return data["findings"]
+
+
 def given_findings(path):
-    """Findings of a review Main ran itself, in exactly the shape of SCHEMA; exits on anything else."""
     file = Path(path)
     if not file.is_file():
         sys.exit("搵唔到 findings 檔案：%s（乜都冇記）" % path)
     try:
-        data = json.loads(file.read_text(encoding="utf-8-sig"))
-    except (ValueError, OSError) as problem:
-        sys.exit("findings 檔案唔係 JSON（乜都冇記）：%s" % str(problem)[:120])
-    item = SCHEMA["properties"]["findings"]["items"]
-    if not isinstance(data, dict) or set(data) != {"findings"} or not isinstance(data["findings"], list):
-        sys.exit('findings 檔案格式唔啱（乜都冇記）：要係 {"findings": [{"severity": ..., "text": ...}]}')
-    for n, f in enumerate(data["findings"], 1):
-        if not isinstance(f, dict) or set(f) != set(item["required"]) or not isinstance(f["text"], str) or \
-                f["severity"] not in item["properties"]["severity"]["enum"]:
-            sys.exit("findings 第 %d 項格式唔啱（乜都冇記）：只可以有 severity（low|medium|high）同 text（字串）。" % n)
-    return data["findings"]
+        return read_findings(file)
+    except (ValueError, OSError, RecursionError) as problem:
+        sys.exit("findings 檔案唔啱（乜都冇記）：%s" % str(problem)[:120])
+
+
+def emit(*lines):
+    """Print and flush. On a closed stdout (Windows: errno 22) this and all later output goes to devnull."""
+    try:
+        for line in lines:
+            print(line)
+        sys.stdout.flush()
+    except OSError:
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, sys.stdout.fileno())
+        os.close(devnull)
+
+
+def save_review(log, findings, **event):
+    try:
+        append(log, k="review", findings=findings, **event)
+    except OSError as error:
+        sys.exit("覆核未能寫入紀錄：%s" % error)
+    finally:
+        emit(*("%d [%s] %s" % (i, f["severity"], f["text"]) for i, f in enumerate(findings, 1)))
 
 
 def review(a):
@@ -513,10 +626,11 @@ def review(a):
             sys.exit("--by 要寫覆核者：模型同 effort。")
         clean = scrubber()
         findings = [dict(f, text=clean(f["text"])) for f in given_findings(a.findings_file)]
-        result, by = "findings" if findings else "clean", " ".join(a.by.split())
-        append(log, k="review", result=result, findings=findings, by=by, tokens=0, note="", tree=tree())
-        print("".join("%d [%s] %s\n" % (i, f["severity"], f["text"]) for i, f in enumerate(findings, 1)), end="")
+        result, by = "findings" if findings else "clean", clean(" ".join(a.by.split()))
+        save_review(log, result=result, findings=findings, by=by, tokens=0, note="", tree=tree())
         return report(log, "覆核（%s，引擎外跑）：%s" % (by, result))
+    if a.skip is not None and (a.files is not None or a.focus is not None):
+        sys.exit("--skip 唔可以同 --files 或 --focus 一齊用。")
     seen = tree()
     if a.skip is not None:
         if not a.skip.strip():
@@ -554,9 +668,14 @@ def review(a):
               "Name a file by its path inside files/, without that prefix (for example src/app.py:12); "
               "never write an absolute path or link to one. "
               "Report only real defects or unmet criteria, in English. An empty findings list means none. " + (a.focus or ""))
-    print("覆核者：BEE_CODEX 設咗，用 %s" % Path(os.environ["BEE_CODEX"]).name if os.environ.get("BEE_CODEX")
-          else "覆核者：BEE_CODEX 冇設，用預設 codex")
+    emit("覆核者：BEE_CODEX 設咗，用 %s" % Path(os.environ["BEE_CODEX"]).name if os.environ.get("BEE_CODEX")
+         else "覆核者：BEE_CODEX 冇設，用預設 codex")
     findings, tokens, error, clean = [], 0, "", scrubber(folder)
+    try:  # count the launch before codex runs; a lock that fails later cannot lose it
+        append(log, k="headless", command="task.py review")
+    except OSError as problem:
+        shutil.rmtree(folder, ignore_errors=True)
+        sys.exit("啟動紀錄寫入失敗，冇開 codex。任務 log 寫唔到；停低，向擁有者報告：%s" % problem)
     try:
         done = subprocess.run(command, cwd=folder, input=prompt, capture_output=True, timeout=900,
                               encoding="utf-8", errors="replace")
@@ -567,24 +686,24 @@ def review(a):
         if done.returncode:
             raise ValueError("codex exit %d: %s" % (done.returncode, done.stderr[-150:]))
         findings = [dict(f, text=clean(f["text"])) for f in
-                    json.loads((folder / "review.json").read_text(encoding="utf-8"))["findings"]]
+                    read_findings(folder / "review.json")]
         result = "findings" if findings else "clean"
-    except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as problem:
+    except (OSError, ValueError, KeyError, RecursionError, subprocess.TimeoutExpired) as problem:
         result, error = "error", clean(str(problem))[:200]
     shutil.rmtree(folder, ignore_errors=True)
-    append(log, k="review", result=result, findings=findings, tokens=tokens, note=error, tree=seen)
-    print("".join("%d [%s] %s\n" % (i, f["severity"], f["text"]) for i, f in enumerate(findings, 1)), end="")
+    save_review(log, result=result, findings=findings, tokens=tokens, note=error, tree=seen, counted=True)
     report(log, "覆核：%s %s" % (result, error))
 
 
 def report(log, headline):
     s = summary(read(log))
-    print("%s｜修正輪 %d/%d｜啟動 %d/%d" % (headline, s["rounds"], MAX_ROUNDS + s["more_rounds"],
-                                      s["launches"], MAX_LAUNCHES + s["more_launches"]))
+    lines = ["%s｜修正輪 %d/%d｜啟動 %d/%d" % (headline, s["rounds"], MAX_ROUNDS + s["more_rounds"],
+                                           s["launches"], MAX_LAUNCHES + s["more_launches"])]
     if unreadable(log):
-        print("注意：任務 log 有 %d 行壞咗讀唔到，計數略過咗佢哋；log 冇改。" % unreadable(log))
+        lines.append("注意：任務 log 有 %d 行壞咗讀唔到，計數略過咗佢哋；log 冇改。" % unreadable(log))
     if rounds_blocked(s):
-        print("到上限：停低，向擁有者報告。")
+        lines.append("到上限：停低，向擁有者報告。")
+    emit(*lines)
 
 
 def changed(old, new):
@@ -595,7 +714,7 @@ def stale(events, end_tree):  # latest results (criterion or "review") on an old
     latest = {}
     for e in events:
         if e["k"] == "check" or (e["k"] == "review" and e["result"] != "error"):
-            latest.update((n, e) for n in e.get("criteria", ["review"]))
+            latest.update((n, e) for n in (e["criteria"] if e["k"] == "check" else ["review"]))
     return [(n, changed(e["tree"], end_tree)) for n, e in latest.items()
             if e["result"] != "skip" and e["tree"] != end_tree]
 
@@ -728,14 +847,14 @@ def stats(directories):
 
 
 def main(argv):
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="replace")
     if argv[:1] == ["hook"]:
         try:
             hook()
         except Exception as error:  # a broken hook must not stall the session; `end` reports silence
             print("task hook error: %r" % error, file=sys.stderr)
         return
-    for stream in (sys.stdout, sys.stderr):
-        stream.reconfigure(encoding="utf-8", errors="replace")
     command = []
     if "--" in argv:
         command, argv = argv[argv.index("--") + 1:], argv[:argv.index("--")]
@@ -764,6 +883,8 @@ def main(argv):
     sub.add_parser("end").add_argument("--anyway", help="reason to end with results on an older version",
                                        type=lambda why: why if why.strip() else parser.error("要寫原因。"))
     a = parser.parse_args(argv)
+    if a.verb != "check" and command:
+        parser.error("%s 唔接受 -- 後面嘅指令。" % a.verb)
     {"author": lambda: append(need_task()[0], k="author", by=a.by), "stats": lambda: stats(a.directories),
      "start": lambda: start(a), "check": lambda: check(a, command), "review": lambda: review(a),
      "status": lambda: report(need_task()[0], "狀態"), "end": lambda: finish(anyway=a.anyway)}[a.verb]()
