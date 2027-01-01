@@ -269,63 +269,6 @@ it("describes the hero bee avatar after the scene image falls back", () => {
   cleanup(container);
 });
 
-it("keeps the still while the typing animation loads and after an animation failure", () => {
-  const media = Object.assign(new EventTarget(), { matches: false });
-  vi.stubGlobal("matchMedia", () => media);
-  vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
-  const container = renderV2();
-  try {
-    const art = container.querySelector(".v2-hero-art");
-    const loop = () => art.querySelector(".v2-hero-loop");
-    expect(loop()).toBeNull();
-    act(() => { art.querySelector(".v2-hero-still").dispatchEvent(new Event("load")); });
-    expect(loop()).toBeNull();
-    act(() => { vi.advanceTimersByTime(34); });
-    expect(loop().getAttribute("src")).toBe("/v2/mascot/bee-coding-loop.webp");
-    expect(art.hasAttribute("data-loop-visible")).toBe(false);
-    act(() => { loop().dispatchEvent(new Event("load")); });
-    expect(art.dataset.loopVisible).toBe("true");
-
-    act(() => { loop().dispatchEvent(new Event("error")); });
-    expect(loop()).toBeNull();
-    expect(art.hasAttribute("data-loop-visible")).toBe(false);
-    expect(art.querySelector("img").getAttribute("src")).toBe("/v2/mascot/bee-coding-still.webp");
-  } finally {
-    cleanup(container);
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  }
-});
-
-it("does not mount the typing animation with reduced motion and removes it if the preference changes", () => {
-  const media = Object.assign(new EventTarget(), { matches: true });
-  vi.stubGlobal("matchMedia", () => media);
-  vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
-  const container = renderV2();
-  try {
-    const art = container.querySelector(".v2-hero-art");
-    const updateMotion = (matches) => act(() => {
-      media.matches = matches;
-      media.dispatchEvent(new Event("change"));
-    });
-
-    act(() => {
-      art.querySelector(".v2-hero-still").dispatchEvent(new Event("load"));
-      vi.advanceTimersByTime(34);
-    });
-    expect(art.querySelector(".v2-hero-loop")).toBeNull();
-    updateMotion(false);
-    act(() => { vi.advanceTimersByTime(34); });
-    expect(art.querySelector(".v2-hero-loop")).not.toBeNull();
-    updateMotion(true);
-    expect(art.querySelector(".v2-hero-loop")).toBeNull();
-  } finally {
-    cleanup(container);
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  }
-});
-
 it("describes an interest fallback as an avatar and restores the selected scene description", () => {
   const container = renderV2();
   const buttons = container.querySelectorAll(".v2-interest-tab");
@@ -529,13 +472,18 @@ it.each([800, 1200])("marks Contact at page bottom and restores Service above it
   }
 });
 
-it("prerenders only the interest still, without a video or motion-dependent source", () => {
+it("prerenders only the hero and interest stills, without a video, canvas or motion-dependent source", () => {
   const container = document.createElement("div");
   container.innerHTML = ReactDOMServer.renderToString(<PortfolioV2 />);
   const art = container.querySelector(".v2-interest-art");
   expect(art.children).toHaveLength(1);
   expect(art.querySelector("img").getAttribute("src")).toBe("/v2/mascot/bee-latte-still.webp");
   expect(container.innerHTML).not.toMatch(/\.mp4|-loop\.webp/);
+
+  const hero = container.querySelector(".v2-hero-art");
+  expect(hero.children).toHaveLength(1);
+  expect(hero.querySelector("img").getAttribute("src")).toBe("/v2/mascot/bee-coding-still.webp");
+  expect(container.querySelector("video, canvas")).toBeNull();
 });
 
 it("asks again for a prerendered interest still that failed before hydration", () => {

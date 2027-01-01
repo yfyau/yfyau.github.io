@@ -402,7 +402,20 @@
 .v2-hero-loop {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   visibility: hidden;
+}
+
+/* Only feeds the canvas. Browsers may not play a video that is not displayed. */
+.v2-hero-loop-source {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .v2-hero-art[data-loop-visible="true"] .v2-hero-loop {

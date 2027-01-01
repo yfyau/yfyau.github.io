@@ -2,13 +2,13 @@ import React from "react";
 
 import "./PortfolioV2.css";
 import FlyingBee, { BeeFlightProvider } from "./FlyingBee";
+import HeroLoop from "./HeroLoop";
 const { useEffect, useRef, useState } = React;
 
 const MascotAvatar = "/v2/mascot/bee-avatar.webp";
 const MascotAvatarAlt = "A bee avatar with round glasses and blue wings.";
 const MascotGreeting = "/v2/mascot/bee-avatar-wave.gif";
 const HeroBee = "/v2/mascot/bee-coding-still.webp";
-const HeroBeeLoop = "/v2/mascot/bee-coding-loop.webp";
 
 const interestAssets = {
   snowboarding: {
@@ -279,19 +279,7 @@ function HeroMascot() {
           else setPosterFailed(true);
         }}
       />
-      {showLoop && (
-        <img
-          className="v2-hero-loop"
-          src={HeroBeeLoop}
-          alt=""
-          aria-hidden="true"
-          width="1088"
-          height="1088"
-          fetchpriority="low"
-          onLoad={() => setAnimation("ready")}
-          onError={() => setAnimation("failed")}
-        />
-      )}
+      {showLoop && <HeroLoop onState={setAnimation} />}
     </div>
   );
 }
